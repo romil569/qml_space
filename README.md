@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Quantum Satellite Collision Detector
 
 An advanced quantum machine learning system for detecting satellite collision risks using real orbital mechanics, variational quantum circuits, and quantum kernel methods.
@@ -136,3 +137,6 @@ Quantum Satellite Collision Detection using Variational Quantum Circuits
 ## License
 
 This project is provided as-is for educational and research purposes.
+=======
+# qml_space
+>>>>>>> 65ee1c2b6a3cb1b8b53a4d12b4468eb8e87f71b9
