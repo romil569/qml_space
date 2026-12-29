@@ -1,0 +1,52 @@
+{
+ "Latest-risk rule": {
+  "model": "rule"
+ },
+ "Before: original circuit": {
+  "model": "original",
+  "k": 2,
+  "select": "auc"
+ },
+ "After: best quantum": {
+  "model": "vqc",
+  "k": 8,
+  "n_qubits": 8,
+  "layers": 3,
+  "entangle": "ring",
+  "reupload": false,
+  "pre": "none",
+  "post": "none",
+  "init": "uniform",
+  "optimizer": "adam",
+  "lr": 0.05,
+  "batch": 128,
+  "steps": 300,
+  "balance": "sampler",
+  "angle_range": 1.5707963267948966,
+  "select": "auc"
+ },
+ "Best classical, same features": {
+  "model": "mlp",
+  "k": 8,
+  "select": "auc",
+  "hidden": [
+   16,
+   16
+  ],
+  "alpha": 0.030698240023942783,
+  "lr": 0.001967742384579996,
+  "pos_ratio": 0.7964964156781171
+ },
+ "Best classical, all features": {
+  "model": "xgb",
+  "k": null,
+  "select": "auc",
+  "max_depth": 2,
+  "learning_rate": 0.006572046816856614,
+  "subsample": 0.5351631267846091,
+  "colsample_bytree": 0.9081980060431234,
+  "min_child_weight": 2.87316754801136,
+  "reg_lambda": 1.743529237401994,
+  "scale_pos_weight": 2.123669023760503
+ }
+}

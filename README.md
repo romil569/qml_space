@@ -46,6 +46,17 @@ GPS noise. Scores on them say nothing about collisions.
 Download `Collision Avoidance Challenge - Dataset.zip` from
 https://zenodo.org/records/4463683 and extract the CSV files into `data/esa/`.
 
+```bash
+python -m esa.sweep_quantum               # quantum variants, one change at a time
+python -m esa.sweep_classical 36 8 auc    # same tuning budget for SVM, XGBoost and MLP
+python -m esa.barren && python -m esa.curves
+python -m esa.final_test                  # refuses to run twice: the test set is already open
+```
+
+Finished sweeps are logged in `results/`, so rerunning reuses them. See `results/RESULTS.md`.
+On the test set the best quantum model ties the classical models and does not beat the simple
+rule "the latest risk stays the same". Circuits are simulated exactly, not run on quantum hardware.
+
 Data credit: European Space Agency, Collision Avoidance Challenge dataset, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
