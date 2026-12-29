@@ -104,6 +104,8 @@ export function Flight() {
       const pitch = c(I.pitch + I.stickY + K('ArrowDown') - K('ArrowUp'), -1, 1)
       const roll = K('KeyE') - K('KeyQ')
       const f = 1 - Math.exp(-dt * 3.2)
+      // Thrusters fire to change the turn rate, so they puff again in the other direction to stop it.
+      sim.jet.yaw = yaw * 0.85 - vel.yaw; sim.jet.pitch = pitch * 0.75 - vel.pitch; sim.jet.roll = roll * 1.4 - vel.roll; sim.jet.brake = (K('Space') || I.brake) && sim.speed > 0.05 ? 1 : 0
       vel.yaw += (yaw * 0.85 - vel.yaw) * f; vel.pitch += (pitch * 0.75 - vel.pitch) * f; vel.roll += (roll * 1.4 - vel.roll) * f
       sim.quat.multiply(q.setFromAxisAngle(Y, -vel.yaw * dt)).multiply(q.setFromAxisAngle(X, -vel.pitch * dt)).multiply(q.setFromAxisAngle(Z, -vel.roll * dt)).normalize()
       sim.throttle = c(sim.throttle + (K('KeyW') - K('KeyS')) * dt * 0.7, 0, 1)
@@ -118,14 +120,16 @@ export function Flight() {
       const far = real ? 5e9 / UNIT_KM : 7000
       if (sim.pos.length() > far) sim.pos.setLength(far)
     }
-    sim.turn.yaw = sim.autopilot ? 0 : vel.yaw; sim.turn.pitch = sim.autopilot ? 0 : vel.pitch; sim.turn.roll = sim.autopilot ? 0 : vel.roll; sim.brake = !sim.autopilot && !!(K('Space') || I.brake)
+    if (sim.autopilot) sim.jet.yaw = sim.jet.pitch = sim.jet.roll = sim.jet.brake = 0
     // The shuttle is the centre of the drawn world. True scale also shrinks it to its real 37 m beside the planets.
     frame.origin.copy(sim.pos); frame.K = s.scale === 'true' ? 8135 : 1; frame.near = s.scale === 'true' ? 2500 : 12000
     vel.bank += ((sim.autopilot ? 0 : vel.yaw) - vel.bank) * (1 - Math.exp(-dt * 3))
     const C = cam.current
     if (s.view === 'cockpit') {
-      camera.position.copy(a.set(0, 0.055, -0.315).applyQuaternion(sim.quat))
-      camera.quaternion.copy(sim.quat); C.init = false
+      // Look around from the commander's seat with the right mouse button. The view drifts back when you fly.
+      if (!sim.input.orbiting && (sim.throttle > 0 || sim.autopilot)) { const k = Math.exp(-dt * 1.2); orbit.yaw *= k; orbit.pitch *= k }
+      camera.position.set(0, 0, 0)
+      camera.quaternion.copy(sim.quat).multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, -0.16 - orbit.pitch)).multiply(q.setFromAxisAngle(Z, vel.bank * 0.03)); C.init = false
     } else {
       const stretch = 1 + sim.warp * 0.3 + (sim.boost ? 0.12 * sim.throttle : 0)
       if (sim.speed > 3 && !sim.input.orbiting) { const k = Math.exp(-dt * 0.8); orbit.yaw *= k; orbit.pitch *= k }
@@ -136,7 +140,7 @@ export function Flight() {
       camera.position.copy(b.applyQuaternion(C.look))
       camera.quaternion.copy(C.look).multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, 0.115 - e)).multiply(q.setFromAxisAngle(Z, vel.bank * 0.12))
     }
-    const p = camera as THREE.PerspectiveCamera, fov = (s.view === 'cockpit' ? 62 : 48) + sim.warp * 22 + (sim.boost && !sim.autopilot ? 6 * sim.throttle : 0)
+    const p = camera as THREE.PerspectiveCamera, fov = (s.view === 'cockpit' ? 66 : 48) + sim.warp * 22 + (sim.boost && !sim.autopilot ? 6 * sim.throttle : 0)
     if (Math.abs(p.fov - fov) > 0.05) { p.fov += (fov - p.fov) * Math.min(1, dt * 3); p.updateProjectionMatrix() }
     frame.cam.copy(camera.position)
   }, -5)

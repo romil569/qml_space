@@ -7,7 +7,7 @@ const vecs = () => new Map(ids.map((id) => [id, new THREE.Vector3()]))
 /** Fast-changing state, kept outside React so nothing re-renders every frame. Positions are in world units with the Sun at the origin. */
 export const sim = {
   pos: new THREE.Vector3(), quat: new THREE.Quaternion(), speed: 0, throttle: 0, boost: false, warp: 0,
-  turn: { yaw: 0, pitch: 0, roll: 0 }, brake: false,
+  jet: { yaw: 0, pitch: 0, roll: 0, brake: 0 }, // what the small thrusters are doing
   ms: Date.now(), rate: 60, autopilot: 0,
   nearest: 'earth', nearestDist: 0,
   bodies: vecs(), prev: vecs(), sky: { rot: new Map(ids.map((id) => [id, new THREE.Quaternion()])), au: new Map<string, number>() } as Omit<Sky, 'pos'>,

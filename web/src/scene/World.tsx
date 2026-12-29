@@ -38,12 +38,12 @@ export function World() {
       {cockpit && <Cockpit />}
       {eventId !== null && <Encounter id={eventId} />}
       <Suspense fallback={null}><Shuttle /></Suspense>
+      {/* A dim, neutral room of light for reflections only. Real light comes from the Sun and the nearest planet. */}
       <Environment resolution={64} frames={1}>
-        <color attach="background" args={['#04070d']} />
-        <Lightformer form="rect" intensity={1.6} color="#8fb2e6" scale={[12, 6, 1]} position={[0, -6, 0]} rotation-x={Math.PI / 2} />
-        <Lightformer form="rect" intensity={0.8} color="#cfd8ff" scale={[10, 3, 1]} position={[0, 4, -8]} />
-        <Lightformer form="rect" intensity={0.7} color="#dfe6ff" scale={[10, 10, 1]} position={[0, 9, 2]} rotation-x={-Math.PI / 2} />
-        <Lightformer form="rect" intensity={0.5} color="#dfe6ff" scale={[8, 5, 1]} position={[0, 3, 9]} rotation-y={Math.PI} />
+        <color attach="background" args={['#06070a']} />
+        <Lightformer form="rect" intensity={0.55} color="#e8ecf4" scale={[10, 8, 1]} position={[0, 9, 2]} rotation-x={-Math.PI / 2} />
+        <Lightformer form="rect" intensity={0.34} color="#e8ecf4" scale={[8, 3, 1]} position={[0, 2, 9]} rotation-y={Math.PI} />
+        <Lightformer form="rect" intensity={0.3} color="#dfe6f2" scale={[8, 3, 1]} position={[7, -3, -6]} rotation-y={-0.8} />
       </Environment>
       {high && (
         <EffectComposer multisampling={0} frameBufferType={THREE.HalfFloatType}>
