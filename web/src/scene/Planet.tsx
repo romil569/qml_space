@@ -11,13 +11,13 @@ const VERT = `varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 v
 void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; mat3 m=mat3(modelMatrix);
   vN=normalize(m*normal); vT=normalize(m*vec3(normal.z+1e-5,0.,-normal.x)); gl_Position=projectionMatrix*viewMatrix*w; }`
 
-const FRAG = `uniform sampler2D map,night,clouds,nrm,spec,ring; uniform float t,bump,airK; uniform vec3 air,center,axis; uniform vec2 ringR; uniform vec2 texel;
+const FRAG = `uniform sampler2D map,night,clouds,nrm,spec,ring; uniform float t,bump,airK,gain; uniform vec3 air,center,axis; uniform vec2 ringR; uniform vec2 texel;
 varying vec2 vUv; varying vec3 vW; varying vec3 vN; varying vec3 vT;
 float lum(vec2 u){ return dot(texture2D(map,u).rgb,vec3(.33)); }
 void main(){
   vec3 N=normalize(vN),T=normalize(vT),B=cross(N,T),V=normalize(cameraPosition-vW),S=normalize(-vW);
   float flat_=dot(N,S); vec3 n=N;
-  vec3 col=texture2D(map,vUv).rgb;
+  vec3 col=texture2D(map,vUv).rgb; col=mix(vec3(dot(col,vec3(.4,.5,.1))),col,min(1.,gain*1.6))*gain;
   #ifdef EARTH
     vec3 m=texture2D(nrm,vUv).xyz*2.-1.; n=normalize(N+(T*m.x+B*m.y)*1.1);
   #else
@@ -83,7 +83,7 @@ export function Planet({ body }: { body: Body }) {
       vertexShader: VERT, fragmentShader: FRAG, defines: { ...(earth && { EARTH: 1 }), ...(body.rings === 'saturn' && { RINGS: 1 }) },
       uniforms: {
         map: { value: null }, night: { value: null }, clouds: { value: null }, nrm: { value: null }, spec: { value: null }, ring: { value: null },
-        t: { value: 0 }, bump: { value: body.bump ?? 0 }, air: { value: air }, airK: { value: body.atmosphere ? body.atmosphere[2] * 0.6 : 0 },
+        t: { value: 0 }, bump: { value: body.bump ?? 0 }, gain: { value: body.gain ?? 1 }, air: { value: air }, airK: { value: body.atmosphere ? body.atmosphere[2] * 0.6 : 0 },
         center: { value: center }, axis: { value: new THREE.Vector3(0, 1, 0) }, ringR: { value: new THREE.Vector2(...RING.saturn).multiplyScalar(body.radius) },
         texel: { value: new THREE.Vector2(1 / 1024, 1 / 512) },
       },

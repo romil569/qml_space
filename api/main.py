@@ -87,7 +87,7 @@ def event(event_id: int):
 def circuit(event_id: int | None = None, run_index: int = Query(0, ge=0, le=4)):
     q = data("quantum")
     c, r = q["config"], q["runs"][run_index]
-    i = find(event_id) if event_id is not None else index()[events(outcome="high")["events"][0]["id"]]
+    i = find(event_id) if event_id is not None else next(k for k, e in enumerate(data("events")) if e["high_risk"])
     x = r["inputs"][i]
     return dict(event_id=data("events")[i]["id"], run_index=run_index, qubits=c["n_qubits"], layers=c["layers"],
                 parameters=c["n_qubits"] * c["layers"] * 3, features=r["features"], inputs=x, weights=r["weights"],
@@ -96,7 +96,7 @@ def circuit(event_id: int | None = None, run_index: int = Query(0, ge=0, le=4)):
 
 @app.get("/api/training")
 def training():
-    return dict(curve=result("quantum_curves.json"))
+    return dict(**json.loads((ROOT / "api" / "data" / "training.json").read_text()), curve=result("quantum_curves.json"))
 
 
 @app.get("/api/health")

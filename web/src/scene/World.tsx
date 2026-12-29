@@ -7,6 +7,9 @@ import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
 import { useState } from 'react'
 import { MOONS, PLANETS } from '../bodies'
 import { useStore } from '../store'
+import { Belt, Orbits } from './Belt'
+import { Cockpit } from './Cockpit'
+import { Encounter } from './Encounter'
 import { Clock } from './Clock'
 import { Flight } from './Flight'
 import { Planet } from './Planet'
@@ -16,6 +19,7 @@ import { Sun } from './Sun'
 
 export function World() {
   const high = useStore((s) => s.quality) === 'high'
+  const orbits = useStore((s) => s.orbits), eventId = useStore((s) => s.eventId), cockpit = useStore((s) => s.view === 'cockpit') && eventId === null
   const max = high ? Math.min(devicePixelRatio, 1.75) : 1
   const [dpr, setDpr] = useState(max)
   return (
@@ -29,6 +33,10 @@ export function World() {
       <Sun />
       {PLANETS.map((b) => <Planet key={b.id} body={b} />)}
       {MOONS.map((b) => <Planet key={b.id} body={b} />)}
+      <Belt />
+      {orbits && <Orbits />}
+      {cockpit && <Cockpit />}
+      {eventId !== null && <Encounter id={eventId} />}
       <Suspense fallback={null}><Shuttle /></Suspense>
       <Environment resolution={64} frames={1}>
         <color attach="background" args={['#04070d']} />

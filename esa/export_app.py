@@ -66,9 +66,14 @@ def main():
                                                "relative_velocity_r", "relative_velocity_t", "relative_velocity_n")},
             warnings=[{k: clean(r[k]) for k in SERIES} for _, r in w.iterrows()]))
     OUT.mkdir(parents=True, exist_ok=True)
+    write_training(y)
     for name, obj in (("events", events), ("quantum", dict(config=cfgs["After: best quantum"], runs=quantum))):
         with gzip.GzipFile(OUT / f"{name}.json.gz", "wb", mtime=0) as f:
             f.write(json.dumps(obj, separators=(",", ":")).encode())
+
+
+def write_training(y):
+    (OUT / "training.json").write_text(json.dumps(dict(events=int(len(y)), high_risk=int(y.sum()))))
 
 
 if __name__ == "__main__":

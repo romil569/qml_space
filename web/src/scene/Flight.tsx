@@ -23,7 +23,7 @@ export function cancelAutopilot() {
 export function flyTo(id: string) {
   cancelAutopilot()
   const from = sim.pos.clone(), q0 = sim.quat.clone(), body = byId.get(id)
-  const R = body?.radius ?? SUN_RADIUS, now = () => sim.bodies.get(id) ?? a.set(0, 0, 0)
+  const R = id === 'belt' ? 7 : body?.radius ?? SUN_RADIUS, now = () => sim.bodies.get(id) ?? a.set(0, 0, 0)
   const c0 = now().clone()
   const toSun = id === 'sun' ? from.clone().normalize() : c0.clone().negate().normalize()
   const side = new THREE.Vector3().crossVectors(toSun, Y).normalize()
@@ -59,9 +59,10 @@ export function Flight() {
   useEffect(() => {
     const el = gl.domElement, I = sim.input
     let id = -1, x0 = 0, y0 = 0, right = false
-    const typing = (e: Event) => /INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target as HTMLElement).tagName)
+    const typing = (e: KeyboardEvent) => { const t = (e.target as HTMLElement).tagName; return /INPUT|SELECT|TEXTAREA/.test(t) || (/BUTTON|SUMMARY|^A$/.test(t) && /Space|Enter/.test(e.code)) }
     const kd = (e: KeyboardEvent) => {
-      if (typing(e) && e.code !== 'Escape') return
+      if (e.code === 'Escape') useStore.getState().set({ panel: 'none', eventId: null })
+      if (typing(e) || e.ctrlKey || e.metaKey || useStore.getState().eventId !== null) return
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault()
       I.keys.add(e.code)
       if (e.code === 'KeyC' && !e.repeat) { const s = useStore.getState(); s.set({ view: s.view === 'chase' ? 'cockpit' : 'chase' }) }
@@ -92,7 +93,8 @@ export function Flight() {
 
   useFrame((_, raw) => {
     const dt = Math.min(raw, 0.05), I = sim.input, K = (c: string) => (I.keys.has(c) ? 1 : 0), s = useStore.getState()
-    if (s.panel === 'conjunction' && s.eventId !== null) return // the encounter view owns the camera
+    if (!s.started) { sim.input.keys.clear(); sim.throttle = 0 }
+    if (s.eventId !== null) return // the encounter view owns the camera
     if (!sim.autopilot) {
       const c = THREE.MathUtils.clamp
       const yaw = c(I.yaw + I.stickX + K('ArrowRight') + K('KeyD') - K('ArrowLeft') - K('KeyA'), -1, 1)

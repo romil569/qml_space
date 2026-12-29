@@ -1,7 +1,7 @@
 export type Body = {
   id: string; name: string; radius: number; orbit: number; angle: number; period: number
   tilt: number; spin: number; tex: string; parent?: string; incl?: number
-  atmosphere?: [string, number, number]; bump?: number; rings?: 'saturn' | 'uranus'; fact?: string
+  atmosphere?: [string, number, number]; bump?: number; gain?: number; rings?: 'saturn' | 'uranus'; fact?: string
 }
 
 /** Sizes and distances are compressed so everything can be reached; the interface says so. */
@@ -25,7 +25,7 @@ export const MOONS: Body[] = [
   moon('ganymede', 'Ganymede', 'jupiter', 8.2, 270, 4.3, 2900), moon('callisto', 'Callisto', 'jupiter', 7.6, 350, 5.6, 4200),
   moon('enceladus', 'Enceladus', 'saturn', 1.8, 195, 0.9, 1300, 0.6), moon('tethys', 'Tethys', 'saturn', 2.4, 220, 2.2, 1700),
   moon('dione', 'Dione', 'saturn', 2.5, 246, 3.9, 2100), moon('rhea', 'Rhea', 'saturn', 3.2, 280, 5.2, 2600),
-  moon('titan', 'Titan', 'saturn', 8, 340, 1.6, 3400, 0), moon('iapetus', 'Iapetus', 'saturn', 3, 430, 4.6, 5200, 1, 0.26),
+  { ...moon('titan', 'Titan', 'saturn', 8, 340, 1.6, 3400, 0), atmosphere: ['#e0b070', 1.07, 0.7], gain: 0.42 }, moon('iapetus', 'Iapetus', 'saturn', 3, 430, 4.6, 5200, 1, 0.26),
   moon('titania', 'Titania', 'uranus', 2.9, 105, 0.7, 2100), moon('oberon', 'Oberon', 'uranus', 2.8, 135, 3.3, 2900),
   moon('triton', 'Triton', 'neptune', 4.3, 110, 2, 2300, 0.8, 0.4),
 ]

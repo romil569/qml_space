@@ -38,7 +38,7 @@ function prepare(src: THREE.Object3D, tint?: (m: THREE.MeshStandardMaterial) => 
 
 export function Shuttle() {
   const [body, eng, rcs, prt, stb] = useGLTF(FILES, false).map((g) => g.scene)
-  const view = useStore((s) => s.view), high = useStore((s) => s.quality) === 'high'
+  const view = useStore((s) => (s.eventId !== null ? 'away' : s.view)), high = useStore((s) => s.quality) === 'high'
   const group = useRef<THREE.Group>(null!), sunLight = useRef<THREE.DirectionalLight>(null!), burn = useRef<THREE.PointLight>(null!)
   const metal = (m: THREE.MeshStandardMaterial) => { m.color.set('#6d6862'); m.metalness = 0.85; m.roughness = 0.38 }
   const white = (m: THREE.MeshStandardMaterial) => { m.color.set('#dcdad5') }
@@ -74,8 +74,9 @@ export function Shuttle() {
     k.value += (want - k.value) * Math.min(1, dt * 4)
     plume.uniforms.t.value += dt
     burn.current.intensity = k.value * 0.5
-    target.position.copy(sim.pos)
-    sunLight.current.position.copy(sim.pos).addScaledVector(sim.pos.clone().normalize(), -4)
+    const lit = view === 'away' ? sim.bodies.get('earth')! : sim.pos
+    target.position.copy(lit)
+    sunLight.current.position.copy(lit).addScaledVector(lit.clone().normalize(), -4)
     // Light reflected from the nearest planet, strongest over its day side.
     const p = sim.bodies.get(sim.nearest)!, d = sim.pos.clone().sub(p), day = Math.max(0, d.clone().normalize().dot(p.clone().normalize()) * -0.6 + 0.4)
     shine.current.position.copy(sim.pos).addScaledVector(d.normalize(), -4)
@@ -103,7 +104,7 @@ export function Shuttle() {
             </group>
           ))}
         </group>
-        <pointLight ref={burn} position={[0, 0.03, 0.52]} color="#8fb4ff" distance={2} decay={2} />
+        <pointLight visible={view === 'chase'} ref={burn} position={[0, 0.03, 0.52]} color="#8fb4ff" distance={2} decay={2} />
       </group>
     </>
   )
