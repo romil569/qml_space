@@ -77,9 +77,11 @@ def main():
         if k != q:
             d = B[q] - B[k]
             diff[k] = {m: dict(gain=round(res[q][m][0] - res[k][m][0], 4), interval=interval(d[:, i])) for i, m in enumerate(["f2", "recall", "precision"])}
-    json.dump(dict(seeds=list(CONFIRM), final=final, scores=res, quantum_after_minus=diff, events=len(y), high_risk=int(y.sum())), OUT.open("w"), indent=1)
+    x = B["XGBoost, all features: after"] - B["Rule"]
+    xr = {m: dict(gain=round(res["XGBoost, all features: after"][m][0] - res["Rule"][m][0], 4), interval=interval(x[:, i])) for i, m in enumerate(["f2", "recall", "precision"])}
+    json.dump(dict(xgboost_after_minus_rule=xr, seeds=list(CONFIRM), final=final, scores=res, quantum_after_minus=diff, events=len(y), high_risk=int(y.sum())), OUT.open("w"), indent=1)
     for k, v in res.items(): print(f"{k:32}", {m: f"{v[m][0]:.3f}±{v[m][1]:.3f}" for m in ("recall", "precision", "f2", "pr_auc", "tp", "fp", "fn")}, v["interval"]["f2"])
-    print(json.dumps(diff, indent=0))
+    print(json.dumps(xr))
 
 
 if __name__ == "__main__":
