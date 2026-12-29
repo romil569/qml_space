@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 
 export type Metric = { mean: number; sd: number }
 export type Model = { key: string; name: string; role: string; about: string }
+type Key = 'recall' | 'precision' | 'f2' | 'pr_auc'
+export type Scored = Model & { metrics: Record<Key, Metric>; f2_interval: [number, number]; counts: { caught: number; missed: number; false_alarms: number } }
+export type Round = { events: number; high_risk: number; runs: number; models: Scored[]; quantum_minus: Record<string, { gain: number; low: number; high: number }> }
 export type Results = {
-  events: number; high_risk: number; seeds: number; majority_accuracy: number
-  models: (Model & { metrics: Record<'pr_auc' | 'recall' | 'precision' | 'f1' | 'accuracy', Metric> })[]
-  quantum_minus_other_pr_auc: Record<string, { median: number; low: number; high: number }>
+  unused: Round; training: Round
+  first_round: { events: number; high_risk: number; runs: number; models: { key: string; name: string; metrics: Record<Key, Metric> }[] }
 }
 export type Warning = { time_to_tca: number; risk: number; max_risk_estimate: number | null; miss_distance: number | null; relative_speed: number | null; mahalanobis_distance: number | null }
 export type EventDetail = {
@@ -14,7 +16,7 @@ export type EventDetail = {
 }
 export type EventRow = { id: number; object_type: string; latest_risk: number; rule_alert: boolean; high_risk: boolean; warnings: number }
 export type Circuit = {
-  event_id: number; run_index: number; qubits: number; layers: number; parameters: number; features: string[]; inputs: number[]
+  event_id: number; run_index: number; runs: number; circuits: number; start: number; qubits: number; layers: number; parameters: number; features: string[]; inputs: number[]
   weights: number[][][]; threshold: number; angles: number[]; stages: number[][]; score: number
 }
 export type Training = { events: number; high_risk: number; curve: { step: number; val_pr_auc: number; train_loss: number; val_loss: number }[] }

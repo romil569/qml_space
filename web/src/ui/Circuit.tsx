@@ -5,15 +5,15 @@ import { Shell, Status } from './Bits'
 
 const NAMES: Record<string, string> = {
   risk: 'Latest risk', risk_mean: 'Average risk', max_risk_scaling: 'Scaling at worst case', risk_max: 'Highest risk', risk_change: 'Change in risk',
-  risk_std: 'Spread of risk', max_risk_estimate: 'Worst-case risk', mahalanobis_distance: 'Scaled miss distance',
+  risk_std: 'Spread of risk', max_risk_estimate: 'Worst-case risk', mahalanobis_distance: 'Scaled miss distance', miss_distance: 'Miss distance',
 }
 type Pick = { title: string; text: string }
 export function Circuit({ onClose }: { onClose?: () => void }) {
   const eventId = useStore((s) => s.eventId), run = useStore((s) => s.run), set = useStore((s) => s.set)
   const { data: d, error, retry } = useApi<C>(`/api/circuit?run_index=${run}${eventId === null ? '' : `&event_id=${eventId}`}`)
   return (
-    <Shell title="Quantum circuit" sub={d && `Event ${d.event_id} running through the trained model: ${d.qubits} qubits, ${d.layers} layers, ${d.parameters} trained angles`} onClose={onClose} size="full">
-      <div className="seg" role="group" aria-label="Training run">{[0, 1, 2, 3, 4].map((r) => <button key={r} aria-pressed={run === r} onClick={() => set({ run: r })}>Run {r + 1}</button>)}</div>
+    <Shell title="Quantum circuit" sub={d && `Event ${d.event_id} running through a trained circuit: ${d.qubits} qubits, ${d.layers} layers, ${d.parameters} trained angles`} onClose={onClose} size="full">
+      <div className="seg" role="group" aria-label="Training run">{Array.from({ length: d?.runs ?? 10 }, (_, r) => r).map((r) => <button key={r} aria-pressed={run === r} onClick={() => set({ run: r })}>Run {r + 1}</button>)}</div>
       {!d ? <Status error={error} retry={retry} what="the circuit" /> : <Body d={d} />}
     </Shell>
   )
@@ -52,8 +52,9 @@ function Body({ d }: { d: C }) {
     <div className="legend"><span><svg viewBox="0 0 20 20" aria-hidden><circle cx="10" cy="10" r="8" className="orb" /><path d={slice(10, 10, 8, 0.3)} className="orb-f" /></svg>Filled share is the chance of reading 1 at that point</span><span><svg viewBox="0 0 20 20" aria-hidden className="cx"><path d="M10 3v14" /><circle cx="10" cy="3.5" r="3" className="ctl" /><circle cx="10" cy="14" r="4.5" /></svg>Links two qubits (CNOT)</span><span>Select any gate to see its values.</span></div>
     <div className="steps"><button className="btn" onClick={() => { setStage(0); setAuto(true) }}>{auto ? 'Running…' : 'Step through it'}</button><p aria-live="polite">{pick ? <><b>{pick.title}.</b> {pick.text}</> : 'Data goes in on the left. Each layer turns the qubits and links them, and only the first qubit is read at the end.'}</p></div>
     <div className="score"><div className="track"><i style={{ width: `${d.score * 100}%` }} /><em style={{ left: `${d.threshold * 100}%` }} /></div>
-      <p>Score <b>{d.score.toFixed(3)}</b>. This run alerts at <b>{d.threshold.toFixed(3)}</b> or higher, so it says <b>{alert ? 'alert' : 'no alert'}</b>.</p></div>
-    <p className="note">Experimental, and simulated exactly on an ordinary computer rather than run on quantum hardware. It does not beat the latest-risk rule, so don't use it for alerts. The backend computes these values when you open this view.</p>
+      <p>Score <b>{d.score.toFixed(3)}</b>. This run alerts at <b>{d.threshold.toFixed(3)}</b> or higher, so it says <b>{alert ? 'alert' : 'no alert'}</b>.</p>
+      <p>It starts at {d.start.toFixed(3)}, from the latest risk alone. The circuits then move it to {d.score.toFixed(3)}. Each run averages {d.circuits} circuits, and the diagram shows the first.</p></div>
+    <p className="note">Experimental, and simulated exactly on an ordinary computer rather than run on quantum hardware. It does not beat the latest-risk rule, so use the rule for alerts. The backend computes these values when you open this view.</p>
   </>
 }
 function slice(cx: number, cy: number, r: number, f: number) {

@@ -64,7 +64,7 @@ function Detail({ ev, flat }: { ev: EventDetail; flat: boolean }) {
           )
         })}
       </ul>
-      <p className="note">Each trained model was run five times from different starting points. The rule is the alert to act on.</p>
+      <p className="note">Each trained model was run several times from different starting points. The rule is the alert to act on. These events were also used to score the first round, so this list is an illustration and not a fresh test.</p>
       <button className="btn" onClick={() => set({ panel: 'circuit' })}>See this event in the quantum circuit</button>
       <dl className="facts">
         {miss != null && <><dt>Predicted miss distance</dt><dd>{(miss / 1000).toFixed(1)} km</dd></>}

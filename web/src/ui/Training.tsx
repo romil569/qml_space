@@ -5,11 +5,12 @@ import { Shell, Status } from './Bits'
 export function Training({ onClose }: { onClose?: () => void }) {
   const { data: d, error, retry } = useApi<T>('/api/training')
   return (
-    <Shell title="Quantum model training" sub="Averages of five training runs" onClose={onClose} size="wide">
+    <Shell title="Quantum model training" sub="First-round quantum model, averages of five training runs" onClose={onClose} size="wide">
       {!d ? <Status error={error} retry={retry} what="training curves" /> : <>
         <Plot title="Error while training (lower is better)" d={d} series={[['train_loss', 'Training events', 'var(--rule)'], ['val_loss', 'Held-out events', 'var(--quantum)']]} />
         <Plot title="PR-AUC on held-out events (higher is better)" d={d} series={[['val_pr_auc', 'Held-out events', 'var(--quantum)']]} />
-        <p className="note">These PR-AUC values can't be compared with the test results. Only {d.high_risk} of the {d.events.toLocaleString('en-US')} training events were high risk ({((d.high_risk / d.events) * 100).toFixed(1)}%), so the same skill gives a much lower number here.</p>
+        <p className="note">The improved model uses the same circuit, but starts from the latest risk and learns a correction. These curves are from before that change.</p>
+        <p className="note">These PR-AUC values can't be compared with scores on the test events or the unused events. Only {d.high_risk} of the {d.events.toLocaleString('en-US')} training events were high risk ({((d.high_risk / d.events) * 100).toFixed(1)}%), so the same skill gives a much lower number here.</p>
       </>}
     </Shell>
   )

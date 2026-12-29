@@ -5,7 +5,7 @@ An advanced quantum machine learning system for detecting satellite collision ri
 ## Space app
 
 Fly the solar system in 3D and compare the models on real ESA close approaches. The results come from
-the frozen Phase 2 models. The quantum model is experimental and does not beat the simple rule.
+the recorded model runs. The quantum model is experimental and does not beat the simple rule.
 
 ### Windows, ready-to-run package
 
@@ -96,7 +96,21 @@ python -m esa.final_test                  # refuses to run twice: the test set i
 
 Finished sweeps are logged in `results/`, so rerunning reuses them. See `results/RESULTS.md`.
 On the test set the best quantum model ties the classical models and does not beat the simple
-rule "the latest risk stays the same". Circuits are simulated exactly, not run on quantum hardware.
+rule "the latest risk stays the same".
+
+The second round looked for why alerts missed risky events and tried five improvements, choosing only by
+cross-validation on training events. The quantum model improved on itself but still does not beat the rule.
+See `results/ROUND2.md`, and `results/SUCCESS_RULE.md` for what was fixed in advance.
+
+```bash
+python -m esa.diagnose                    # why the first alerts missed events
+python -m esa.round2                      # five improvements, one at a time, seeds 0 to 4
+python -m esa.confirm                     # final recipes on ten new seeds
+python -m esa.unused_test --open          # refuses to run twice: the unused events are already open
+python -m esa.export_round2 && python -m esa.report2
+```
+
+Circuits are simulated exactly, not run on quantum hardware.
 
 Data credit: European Space Agency, Collision Avoidance Challenge dataset, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

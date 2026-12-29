@@ -140,9 +140,9 @@ export function Cockpit() {
       PLANETS.forEach((b) => { const p = sim.bodies.get(b.id)!, r = sc(sim.sky.au.get(b.id) ?? b.au), a = Math.atan2(p.z, p.x); g.strokeStyle = '#17303f'; g.lineWidth = 2; g.beginPath(); g.arc(256, C + 10, r, 0, 7); g.stroke(); g.fillStyle = b.id === id ? AMBER : '#9fc6de'; g.beginPath(); g.arc(256 + Math.cos(a) * r, C + 10 + Math.sin(a) * r, b.id === id ? 9 : 6, 0, 7); g.fill() })
       g.fillStyle = '#ffd27a'; g.beginPath(); g.arc(256, C + 10, 10, 0, 7); g.fill(); g.fillStyle = DIM; g.font = `400 24px ${FONT}`; g.fillText(new Date(sim.ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 28, 494)
     } else if (i === 2) {
-      title('PR-AUC on test events')
+      title('F2 on unused events')
       if (!res) row(130, 'Waiting for backend', '')
-      else { res.models.slice(0, 4).forEach((m, k) => { const v = m.metrics.pr_auc.mean, y = 122 + k * 88; row(y, { rule: 'Rule (main alert)', mlp: 'Neural network', xgb: 'XGBoost', quantum: 'Quantum (exp.)' }[m.key]!, v.toFixed(3), m.key === 'rule' ? GREEN : INK); g.fillStyle = '#12222c'; g.fillRect(28, y + 14, 456, 12); g.fillStyle = m.key === 'rule' ? '#3987e5' : m.key === 'quantum' ? '#9085e9' : '#199e70'; g.fillRect(28, y + 14, 456 * v, 12) }); g.fillStyle = DIM; g.font = `400 25px ${FONT}`; g.fillText('Real ESA close approaches', 28, 488) }
+      else { res.unused.models.slice(0, 4).forEach((m, k) => { const v = m.metrics.f2.mean, y = 122 + k * 88; row(y, { rule: 'Rule (main alert)', mlp: 'Neural network', xgb: 'XGBoost', quantum: 'Quantum (exp.)' }[m.key]!, v.toFixed(3), m.key === 'rule' ? GREEN : INK); g.fillStyle = '#12222c'; g.fillRect(28, y + 14, 456, 12); g.fillStyle = m.key === 'rule' ? '#3987e5' : m.key === 'quantum' ? '#9085e9' : '#199e70'; g.fillRect(28, y + 14, 456 * v, 12) }); g.fillStyle = DIM; g.font = `400 25px ${FONT}`; g.fillText('Real ESA close approaches', 28, 488) }
     } else if (i === 3) {
       title(st.target ? 'Autopilot target' : 'Nearest body'); row(130, 'Body', nameOf(id), AMBER); row(196, deepById.has(id) ? 'Artistic distance' : 'Distance', deepById.has(id) ? `${((dist + R) / (2 * R * deepById.get(id)!.aspect)).toFixed(1)} widths` : real ? km(dist * UNIT_KM) : `${(dist / R).toFixed(1)} radii`)
       if (real) row(262, 'Speed', `${km(sim.speed * UNIT_KM).replace(' km', '')} km/s`)

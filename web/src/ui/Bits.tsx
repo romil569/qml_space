@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-export const MODEL_COLOR: Record<string, string> = { rule: 'var(--rule)', mlp: 'var(--classic)', xgb: 'var(--classic)', quantum: 'var(--quantum)', original: 'var(--quantum)' }
+export const MODEL_COLOR: Record<string, string> = { rule: 'var(--rule)', mlp: 'var(--classic)', xgb: 'var(--classic)', quantum: 'var(--quantum)', original: 'var(--quantum)', quantum_old: 'var(--quantum)' }
 
 /** Risk is stored as a power of ten. -30 is the dataset's floor, meaning no measurable risk. */
 export function Risk({ v }: { v: number }) { return v <= -29.9 ? <>almost zero</> : <>10<sup>{v.toFixed(1).replace('-', '−')}</sup></> }
