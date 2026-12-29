@@ -1,0 +1,133 @@
+import { useEffect, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import gsap from 'gsap'
+import { ALL, SUN_RADIUS, byId } from '../bodies'
+import { sim } from '../sim'
+import { useStore } from '../store'
+
+export const CRUISE = 9, BOOST = 70
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1)
+const a = new THREE.Vector3(), b = new THREE.Vector3(), q = new THREE.Quaternion(), m = new THREE.Matrix4()
+const vel = { yaw: 0, pitch: 0, roll: 0, bank: 0 }
+/** Third-person camera orbit, moved with the right mouse button. */
+export const orbit = { yaw: 0, pitch: 0, zoom: 1 }
+let trip: gsap.core.Tween | null = null
+
+export function cancelAutopilot() {
+  trip?.kill(); trip = null; sim.autopilot = 0
+  useStore.getState().set({ target: null })
+}
+
+/** Fly a curved path to a body, easing in and out, and stop on its sunlit side. */
+export function flyTo(id: string) {
+  cancelAutopilot()
+  const from = sim.pos.clone(), q0 = sim.quat.clone(), body = byId.get(id)
+  const R = body?.radius ?? SUN_RADIUS, now = () => sim.bodies.get(id) ?? a.set(0, 0, 0)
+  const c0 = now().clone()
+  const toSun = id === 'sun' ? from.clone().normalize() : c0.clone().negate().normalize()
+  const side = new THREE.Vector3().crossVectors(toSun, Y).normalize()
+  const k = body?.rings ? 4.6 : 3.1
+  const offset = id === 'sun' ? toSun.multiplyScalar(R * 3.4) : toSun.multiplyScalar(R * k * 0.72).addScaledVector(side, R * k * 0.68).addScaledVector(Y, R * k * 0.2)
+  const end = c0.clone().add(offset), dist = from.distanceTo(end)
+  // Bend the path up and out so that it clears the Sun.
+  const mid = from.clone().add(end).multiplyScalar(0.5)
+  const clear = mid.length() < SUN_RADIUS * 4 ? SUN_RADIUS * 4 : 0
+  mid.addScaledVector(Y, dist * 0.1 + clear)
+  const p = { t: 0 }, last = from.clone()
+  useStore.getState().set({ target: id })
+  sim.throttle = 0
+  trip = gsap.to(p, {
+    t: 1, duration: THREE.MathUtils.clamp(3.5 + dist / 330, 4, 13), ease: 'power2.inOut',
+    onUpdate() {
+      const t = p.t, u = 1 - t, e = now().clone().add(offset)
+      sim.pos.set(0, 0, 0).addScaledVector(from, u * u).addScaledVector(mid, 2 * u * t).addScaledVector(e, t * t)
+      sim.speed = sim.pos.distanceTo(last) / Math.max(gsap.ticker.deltaRatio(60) / 60, 1e-3); last.copy(sim.pos)
+      a.copy(mid).sub(from).multiplyScalar(u).addScaledVector(b.copy(e).sub(mid), t).normalize().add(sim.pos)
+      if (t > 0.6) a.lerp(b.copy(now()), THREE.MathUtils.smoothstep(t, 0.6, 1))
+      q.setFromRotationMatrix(m.lookAt(sim.pos, a, Y))
+      sim.quat.copy(q0).slerp(q, THREE.MathUtils.smoothstep(t, 0, 0.12))
+      sim.autopilot = Math.max(t, 1e-3)
+    },
+    onComplete() { sim.speed = 0; cancelAutopilot() },
+  })
+}
+
+export function Flight() {
+  const { camera, gl } = useThree()
+  const cam = useRef({ pos: new THREE.Vector3(), init: false, look: new THREE.Quaternion() })
+  useEffect(() => {
+    const el = gl.domElement, I = sim.input
+    let id = -1, x0 = 0, y0 = 0, right = false
+    const typing = (e: Event) => /INPUT|SELECT|TEXTAREA|BUTTON/.test((e.target as HTMLElement).tagName)
+    const kd = (e: KeyboardEvent) => {
+      if (typing(e) && e.code !== 'Escape') return
+      if (/^(Arrow|Space)/.test(e.code)) e.preventDefault()
+      I.keys.add(e.code)
+      if (e.code === 'KeyC' && !e.repeat) { const s = useStore.getState(); s.set({ view: s.view === 'chase' ? 'cockpit' : 'chase' }) }
+      if (sim.autopilot && /^(Key[WASDQE]|Arrow)/.test(e.code)) cancelAutopilot()
+    }
+    const ku = (e: KeyboardEvent) => I.keys.delete(e.code)
+    const blur = () => I.keys.clear()
+    const pd = (e: PointerEvent) => { right = sim.input.orbiting = e.button === 2; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; el.setPointerCapture(id); (document.activeElement as HTMLElement)?.blur?.() }
+    const pm = (e: PointerEvent) => {
+      if (e.pointerId !== id) return
+      if (right) { orbit.yaw -= e.movementX * 0.006; orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + e.movementY * 0.005, -1.2, 1.2); return }
+      const r = Math.min(innerWidth, innerHeight) * 0.32
+      I.yaw = THREE.MathUtils.clamp((e.clientX - x0) / r, -1, 1); I.pitch = THREE.MathUtils.clamp((e.clientY - y0) / r, -1, 1)
+      if (sim.autopilot && Math.hypot(I.yaw, I.pitch) > 0.15) cancelAutopilot()
+    }
+    const pu = (e: PointerEvent) => { if (e.pointerId === id) { id = -1; I.orbiting = false; I.yaw = I.pitch = 0 } }
+    const wh = (e: WheelEvent) => { orbit.zoom = THREE.MathUtils.clamp(orbit.zoom * Math.exp(e.deltaY * 0.001), 0.55, 3) }
+    const cm = (e: Event) => e.preventDefault()
+    el.addEventListener('wheel', wh, { passive: true }); el.addEventListener('contextmenu', cm)
+    addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('blur', blur)
+    el.addEventListener('pointerdown', pd); el.addEventListener('pointermove', pm); el.addEventListener('pointerup', pu); el.addEventListener('pointercancel', pu)
+    return () => {
+      el.removeEventListener('wheel', wh); el.removeEventListener('contextmenu', cm)
+      removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('blur', blur)
+      el.removeEventListener('pointerdown', pd); el.removeEventListener('pointermove', pm); el.removeEventListener('pointerup', pu); el.removeEventListener('pointercancel', pu)
+    }
+  }, [gl])
+
+  useFrame((_, raw) => {
+    const dt = Math.min(raw, 0.05), I = sim.input, K = (c: string) => (I.keys.has(c) ? 1 : 0), s = useStore.getState()
+    if (s.panel === 'conjunction' && s.eventId !== null) return // the encounter view owns the camera
+    if (!sim.autopilot) {
+      const c = THREE.MathUtils.clamp
+      const yaw = c(I.yaw + I.stickX + K('ArrowRight') + K('KeyD') - K('ArrowLeft') - K('KeyA'), -1, 1)
+      const pitch = c(I.pitch + I.stickY + K('ArrowDown') - K('ArrowUp'), -1, 1)
+      const roll = K('KeyE') - K('KeyQ')
+      const f = 1 - Math.exp(-dt * 3.2)
+      vel.yaw += (yaw * 0.85 - vel.yaw) * f; vel.pitch += (pitch * 0.75 - vel.pitch) * f; vel.roll += (roll * 1.4 - vel.roll) * f
+      sim.quat.multiply(q.setFromAxisAngle(Y, -vel.yaw * dt)).multiply(q.setFromAxisAngle(X, -vel.pitch * dt)).multiply(q.setFromAxisAngle(Z, -vel.roll * dt)).normalize()
+      sim.throttle = c(sim.throttle + (K('KeyW') - K('KeyS')) * dt * 0.7, 0, 1)
+      if (K('Space') || I.brake) sim.throttle = Math.max(0, sim.throttle - dt * 2.5)
+      sim.boost = !!(K('ShiftLeft') || K('ShiftRight')) || sim.input.keys.has('TouchBoost')
+      const want = sim.boost && sim.throttle > 0 ? BOOST * sim.throttle : CRUISE * sim.throttle
+      sim.speed += (want - sim.speed) * (1 - Math.exp(-dt * (want > sim.speed ? 0.9 : 1.7)))
+      sim.pos.addScaledVector(a.set(0, 0, -1).applyQuaternion(sim.quat), sim.speed * dt)
+      for (const o of ALL) { const c0 = sim.bodies.get(o.id)!, r = o.radius * 1.08 + 0.8; if (a.copy(sim.pos).sub(c0).length() < r) sim.pos.copy(c0).addScaledVector(a.normalize(), r) }
+      if (sim.pos.length() < SUN_RADIUS * 1.5) sim.pos.setLength(SUN_RADIUS * 1.5)
+      if (sim.pos.length() > 7000) sim.pos.setLength(7000)
+    }
+    vel.bank += ((sim.autopilot ? 0 : vel.yaw) - vel.bank) * (1 - Math.exp(-dt * 3))
+    const C = cam.current
+    if (s.view === 'cockpit') {
+      camera.position.copy(a.set(0, 0.055, -0.315).applyQuaternion(sim.quat).add(sim.pos))
+      camera.quaternion.copy(sim.quat); C.init = false
+    } else {
+      const stretch = 1 + Math.min(sim.speed / 500, 0.35)
+      if (sim.speed > 3 && !sim.input.orbiting) { const k = Math.exp(-dt * 0.8); orbit.yaw *= k; orbit.pitch *= k }
+      const e = 0.26 + orbit.pitch, d = 1.8 * stretch * orbit.zoom
+      b.set(Math.sin(orbit.yaw) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(orbit.yaw) * Math.cos(e) * d)
+      if (!C.init) { C.look.copy(sim.quat); C.init = true }
+      C.look.slerp(sim.quat, 1 - Math.exp(-dt * 3.4))
+      camera.position.copy(b.applyQuaternion(C.look).add(sim.pos))
+      camera.quaternion.copy(C.look).multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, 0.115 - e)).multiply(q.setFromAxisAngle(Z, vel.bank * 0.12))
+    }
+    const p = camera as THREE.PerspectiveCamera, fov = (s.view === 'cockpit' ? 62 : 48) + Math.min(sim.speed / 40, 14)
+    if (Math.abs(p.fov - fov) > 0.05) { p.fov += (fov - p.fov) * Math.min(1, dt * 3); p.updateProjectionMatrix() }
+  }, -5)
+  return null
+}
