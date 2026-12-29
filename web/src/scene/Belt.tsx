@@ -1,9 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { PLANETS } from '../bodies'
-import { sim } from '../sim'
+import { orbitPath } from '../ephemeris'
+import { frame, sim } from '../sim'
 import { useStore } from '../store'
 import { NOISE } from './glsl'
 
@@ -35,13 +36,13 @@ export function rock(detail: number, seed: number) {
 
 export function rockMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { t: { value: 0 } },
+    uniforms: { t: { value: 0 }, sun: { value: new THREE.Vector3() } },
     vertexShader: `attribute vec4 spin; uniform float t; varying vec3 vP,vN,vW; varying float tone;
       vec3 rot(vec3 p,vec3 a,float g){ return p*cos(g)+cross(a,p)*sin(g)+a*dot(a,p)*(1.-cos(g)); }
       void main(){ float g=t*spin.w; vP=position; tone=fract(spin.x*7.31); vec4 w=modelMatrix*instanceMatrix*vec4(rot(position,spin.xyz,g),1.);
         vN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*rot(normal,spin.xyz,g)); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `varying vec3 vP,vN,vW; varying float tone; ${NOISE}
-      void main(){ vec3 S=normalize(-vW); float e=fbm(vP*9.); vec3 b=vec3(dFdx(e),dFdy(e),0.);
+    fragmentShader: `uniform vec3 sun; varying vec3 vP,vN,vW; varying float tone; ${NOISE}
+      void main(){ vec3 S=normalize(sun-vW); float e=fbm(vP*9.); 
         vec3 N=normalize(normalize(vN)+(fbm(vP*9.+3.)-.5)*.5*normalize(cross(vN,vec3(.3,1.,.2)))+(e-.5)*.4*normalize(cross(vN,vec3(1.,.2,.4))));
         float l=max(dot(N,S),0.)*smoothstep(-.05,.15,dot(normalize(vN),S));
         vec3 c=mix(vec3(.20,.18,.165),vec3(.36,.31,.26),tone)*(.55+.9*e);
@@ -53,7 +54,7 @@ export function rockMaterial() {
 }
 
 export function Belt() {
-  const high = useStore((s) => s.quality) === 'high'
+  const high = useStore((s) => s.quality) !== 'low'
   const { meshes, mat, dust, dustMat } = useMemo(() => {
     let s = 91; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647)
     const mat = rockMaterial(), SECT = 12, meshes: THREE.InstancedMesh[] = [], m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler()
@@ -87,14 +88,25 @@ export function Belt() {
     const dustMat = new THREE.PointsMaterial({ color: '#a8967f', size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.34, depthWrite: false })
     return { meshes, mat, dust, dustMat }
   }, [high])
-  useFrame(({ clock }) => { mat.uniforms.t.value = clock.elapsedTime })
-  return <>{meshes.map((o, i) => <primitive key={i} object={o} />)}<points geometry={dust} material={dustMat} /></>
+  const group = useRef<THREE.Group>(null!)
+  useFrame(({ clock }) => { mat.uniforms.t.value = clock.elapsedTime; group.current.position.copy(frame.origin).negate(); mat.uniforms.sun.value.copy(group.current.position) })
+  return <group ref={group}>{meshes.map((o, i) => <primitive key={i} object={o} />)}<points geometry={dust} material={dustMat} /></group>
 }
 
+/** Each planet's real path over one full orbit. */
 export function Orbits() {
-  const lines = useMemo(() => PLANETS.map((b) => {
-    const pts = Array.from({ length: 361 }, (_, i) => new THREE.Vector3(Math.cos((i / 180) * Math.PI) * b.orbit, 0, Math.sin((i / 180) * Math.PI) * b.orbit))
-    return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#6fa8d8', transparent: true, opacity: 0.16, depthWrite: false }))
-  }), [])
+  const real = useStore((s) => s.scale) === 'true'
+  const { lines, mat } = useMemo(() => {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: { o: { value: frame.origin }, K: { value: 1 }, near: { value: 1 } },
+      vertexShader: `uniform vec3 o; uniform float K,near; void main(){ vec3 c=cameraPosition, r=(position-o)*K-c; float d=length(r); r*=d>near?near*(1.+log(d/near))/d:1.; gl_Position=projectionMatrix*viewMatrix*vec4(r+c,1.); }`,
+      fragmentShader: `void main(){ gl_FragColor=vec4(.42,.64,.84,.17);
+        #include <colorspace_fragment>
+      }`,
+    })
+    const lines = PLANETS.map((b) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(orbitPath(b, sim.ms, real, 720)), mat); l.frustumCulled = false; return l })
+    return { lines, mat }
+  }, [real])
+  useFrame(() => { mat.uniforms.K.value = frame.K; mat.uniforms.near.value = frame.near })
   return <>{lines.map((l, i) => <primitive key={i} object={l} />)}</>
 }

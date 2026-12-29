@@ -5,7 +5,7 @@ import * as THREE from 'three'
 import { kind, useApi, type EventDetail } from '../api'
 import { orbit } from './Flight'
 import { rock } from './Belt'
-import { sim } from '../sim'
+import { frame, sim } from '../sim'
 import { useStore } from '../store'
 
 const MU = 398600.4418, KM = 20 / 6378.137, TURNS = 1.15 * Math.PI * 2
@@ -88,7 +88,7 @@ function Scene({ ev }: { ev: EventDetail }) {
     const s = useStore.getState(), I = sim.input, V = view.current
     if (s.playing) { const p = Math.min(1, s.progress + dt / 16); s.set({ progress: p, playing: p < 1 }) }
     const p = useStore.getState().progress, back = (1 - p) * TURNS
-    root.current.position.copy(sim.bodies.get('earth')!); root.current.quaternion.copy(basis)
+    frame.origin.copy(sim.bodies.get('earth')!); frame.K = 1; frame.near = 12000; root.current.quaternion.copy(basis)
     g.target(back, sat.current.position); g.chaser(back, deb.current.position).add(gap)
     sat.current.lookAt(tmp.copy(g.target(back - 0.05, A)).applyQuaternion(basis).add(root.current.position)); deb.current.rotation.set(p * 9, p * 14, 0)
     // The camera orbits the meeting point and closes in as the approach nears.
@@ -104,7 +104,7 @@ function Scene({ ev }: { ev: EventDetail }) {
     camera.up.set(0, 1, 0)
     camera.lookAt(A.copy(E1).multiplyScalar(THREE.MathUtils.lerp(0.45, 1, close)).applyQuaternion(basis).add(root.current.position))
     const cam = camera as THREE.PerspectiveCamera, wide = size.width > 820
-    cam.fov = 42
+    cam.fov = 42; frame.cam.copy(camera.position)
     cam.setViewOffset(size.width, size.height, wide ? 225 : 0, wide ? 0 : size.height * 0.3, size.width, size.height)
     const k = THREE.MathUtils.lerp(2.6, 1, close); sat.current.scale.setScalar(k); deb.current.scale.setScalar(k)
   }, -4)

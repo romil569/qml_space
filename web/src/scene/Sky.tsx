@@ -24,8 +24,17 @@ function Photo({ p }: { p: (typeof PHOTOS)[number] }) {
   )
 }
 
+/** Turns the Milky Way map so that the galactic centre and pole sit where they really are in the sky. */
+const GALAXY = (() => {
+  const E = THREE.MathUtils.degToRad(23.4392911), at = (ra: number, dec: number) => {
+    const a = THREE.MathUtils.degToRad(ra), d = THREE.MathUtils.degToRad(dec), x = Math.cos(d) * Math.cos(a), y = Math.cos(d) * Math.sin(a), z = Math.sin(d)
+    return new THREE.Vector3(x, -y * Math.sin(E) + z * Math.cos(E), -(y * Math.cos(E) + z * Math.sin(E)))
+  }
+  const c = at(266.405, -28.936), n = at(192.859, 27.128); n.addScaledVector(c, -n.dot(c)).normalize()
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(c, n.clone().negate(), new THREE.Vector3().crossVectors(n, c)))
+})()
 export function Sky() {
-  const high = useStore((s) => s.quality) === 'high'
+  const high = useStore((s) => s.quality) !== 'low'
   const map = useTexture('milkyway')
   const group = useRef<THREE.Group>(null!)
   const stars = useMemo(() => {
@@ -55,7 +64,7 @@ export function Sky() {
   useFrame(({ camera, gl }) => { group.current.position.copy(camera.position); starMat.uniforms.dpr.value = gl.getPixelRatio() })
   return (
     <group ref={group}>
-      <mesh renderOrder={-10} rotation={[0.9, 0.4, 0.35]}>
+      <mesh renderOrder={-10} quaternion={GALAXY}>
         <sphereGeometry args={[980, 48, 32]} />
         <meshBasicMaterial map={map} color={[3.4, 3.3, 3.6]} side={THREE.BackSide} depthTest={false} depthWrite={false} />
       </mesh>

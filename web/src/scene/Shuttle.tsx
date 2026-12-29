@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
-import { byId } from '../bodies'
+import { radius } from '../ephemeris'
 import { sim } from '../sim'
 import { useStore } from '../store'
 import { NOISE } from './glsl'
@@ -14,6 +14,8 @@ const SCALE = 0.95 / 1471
 const AXES = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0))
 const MAIN: [number, number, number][] = [[-522, 0, 62], [-535, 56, -42], [-535, -56, -42]]
 const OMS: [number, number, number][] = [[-512, 92, 88], [-512, -92, 88]]
+
+const SHINE: Record<string, string> = { earth: '#8fbcff', mars: '#e08a5a', venus: '#f5deb0', jupiter: '#e2c8a4', saturn: '#e8d6a8', uranus: '#a4e2ea', neptune: '#6a8cff', titan: '#d9954a' }
 
 function prepare(src: THREE.Object3D, tint?: (m: THREE.MeshStandardMaterial) => void) {
   const o = src.clone(true), sides: THREE.MeshStandardMaterial[] = []
@@ -38,7 +40,7 @@ function prepare(src: THREE.Object3D, tint?: (m: THREE.MeshStandardMaterial) => 
 
 export function Shuttle() {
   const [body, eng, rcs, prt, stb] = useGLTF(FILES, false).map((g) => g.scene)
-  const view = useStore((s) => (s.eventId !== null ? 'away' : s.view)), high = useStore((s) => s.quality) === 'high'
+  const view = useStore((s) => (s.eventId !== null ? 'away' : s.view)), high = useStore((s) => s.quality) !== 'low'
   const group = useRef<THREE.Group>(null!), sunLight = useRef<THREE.DirectionalLight>(null!), burn = useRef<THREE.PointLight>(null!)
   const metal = (m: THREE.MeshStandardMaterial) => { m.color.set('#6d6862'); m.metalness = 0.85; m.roughness = 0.38 }
   const white = (m: THREE.MeshStandardMaterial) => { m.color.set('#dcdad5') }
@@ -68,19 +70,20 @@ export function Shuttle() {
   const shine = useRef<THREE.DirectionalLight>(null!)
   const target = useMemo(() => new THREE.Object3D(), [])
   useFrame((_, dt) => {
-    group.current.position.copy(sim.pos); group.current.quaternion.copy(sim.quat)
+    group.current.quaternion.copy(sim.quat)
     const want = sim.autopilot > 0 ? 1.25 : 0.04 + sim.throttle * (sim.boost ? 1.35 : 0.85)
     const k = plume.uniforms.k
     k.value += (want - k.value) * Math.min(1, dt * 4)
     plume.uniforms.t.value += dt
     burn.current.intensity = k.value * 0.5
-    const lit = view === 'away' ? sim.bodies.get('earth')! : sim.pos
-    target.position.copy(lit)
-    sunLight.current.position.copy(lit).addScaledVector(lit.clone().normalize(), -4)
-    // Light reflected from the nearest planet, strongest over its day side.
-    const p = sim.bodies.get(sim.nearest)!, d = sim.pos.clone().sub(p), day = Math.max(0, d.clone().normalize().dot(p.clone().normalize()) * -0.6 + 0.4)
-    shine.current.position.copy(sim.pos).addScaledVector(d.normalize(), -4)
-    shine.current.intensity = 1.5 * day * Math.exp(-sim.nearestDist / (byId.get(sim.nearest)!.radius * 2))
+    const at = view === 'away' ? sim.bodies.get('earth')! : sim.pos
+    sunLight.current.position.copy(at).normalize().multiplyScalar(-4)
+    // Sunlight bounced off the nearest body: its colour, how much of the sky it fills, and how much of its day side we see.
+    const p = sim.bodies.get(sim.nearest)!, R = radius(sim.nearest, useStore.getState().scale === 'true'), d = sim.pos.clone().sub(p), far = d.length()
+    const phase = 0.5 - 0.5 * d.normalize().dot(p.clone().normalize())
+    shine.current.position.copy(d).multiplyScalar(-4)
+    shine.current.color.set(SHINE[sim.nearest] ?? '#9a948c')
+    shine.current.intensity = sim.nearest === 'sun' || sim.nearest === 'belt' ? 0 : 2.6 * phase * phase * Math.min(1, (R / far) ** 2 * 1.2)
     target.updateMatrixWorld()
   })
   return (

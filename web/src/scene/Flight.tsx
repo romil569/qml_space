@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
-import { ALL, SUN_RADIUS, byId } from '../bodies'
-import { sim } from '../sim'
+import { ALL, UNIT_KM, byId } from '../bodies'
+import { radius } from '../ephemeris'
+import { frame, sim } from '../sim'
 import { useStore } from '../store'
 
 export const CRUISE = 9, BOOST = 70
@@ -15,7 +16,7 @@ export const orbit = { yaw: 0, pitch: 0, zoom: 1 }
 let trip: gsap.core.Tween | null = null
 
 export function cancelAutopilot() {
-  trip?.kill(); trip = null; sim.autopilot = 0
+  trip?.kill(); trip = null; sim.autopilot = 0; sim.warp = 0
   useStore.getState().set({ target: null })
 }
 
@@ -23,31 +24,33 @@ export function cancelAutopilot() {
 export function flyTo(id: string) {
   cancelAutopilot()
   const from = sim.pos.clone(), q0 = sim.quat.clone(), body = byId.get(id)
-  const R = id === 'belt' ? 7 : body?.radius ?? SUN_RADIUS, now = () => sim.bodies.get(id) ?? a.set(0, 0, 0)
+  const real = useStore.getState().scale === 'true', R = radius(id, real), sunR = radius('sun', real), now = () => sim.bodies.get(id) ?? a.set(0, 0, 0)
   const c0 = now().clone()
   const toSun = id === 'sun' ? from.clone().normalize() : c0.clone().negate().normalize()
   const side = new THREE.Vector3().crossVectors(toSun, Y).normalize()
-  const k = body?.rings ? 4.6 : 3.1
-  const offset = id === 'sun' ? toSun.multiplyScalar(R * 3.4) : toSun.multiplyScalar(R * k * 0.72).addScaledVector(side, R * k * 0.68).addScaledVector(Y, R * k * 0.2)
+  const away = body?.rings ? 4.6 : 3.1
+  const offset = id === 'sun' ? toSun.multiplyScalar(R * 3.4) : toSun.multiplyScalar(R * away * 0.72).addScaledVector(side, R * away * 0.68).addScaledVector(Y, R * away * 0.2)
   const end = c0.clone().add(offset), dist = from.distanceTo(end)
   // Bend the path up and out so that it clears the Sun.
   const mid = from.clone().add(end).multiplyScalar(0.5)
-  const clear = mid.length() < SUN_RADIUS * 4 ? SUN_RADIUS * 4 : 0
+  const clear = mid.length() < sunR * 4 ? sunR * 4 : 0
   mid.addScaledVector(Y, dist * 0.1 + clear)
   const p = { t: 0 }, last = from.clone()
+  // Slow, steady departure and arrival however long the trip is: a normalised S-curve that steepens with distance.
+  const k = THREE.MathUtils.clamp(Math.log(dist / R) * 1.25, 3.2, 16), g = (x: number) => 1 / (1 + Math.exp(-k * (2 * x - 1))), g0 = g(0), g1 = g(1)
   useStore.getState().set({ target: id })
   sim.throttle = 0
   trip = gsap.to(p, {
-    t: 1, duration: THREE.MathUtils.clamp(3.5 + dist / 330, 4, 13), ease: 'power2.inOut',
+    t: 1, duration: THREE.MathUtils.clamp(4 + Math.log2(1 + dist / R) * 0.9, 5, 16), ease: 'sine.inOut',
     onUpdate() {
-      const t = p.t, u = 1 - t, e = now().clone().add(offset)
+      const t = (g(p.t) - g0) / (g1 - g0), u = 1 - t, e = now().clone().add(offset)
       sim.pos.set(0, 0, 0).addScaledVector(from, u * u).addScaledVector(mid, 2 * u * t).addScaledVector(e, t * t)
       sim.speed = sim.pos.distanceTo(last) / Math.max(gsap.ticker.deltaRatio(60) / 60, 1e-3); last.copy(sim.pos)
       a.copy(mid).sub(from).multiplyScalar(u).addScaledVector(b.copy(e).sub(mid), t).normalize().add(sim.pos)
-      if (t > 0.6) a.lerp(b.copy(now()), THREE.MathUtils.smoothstep(t, 0.6, 1))
+      a.lerp(b.copy(now()), THREE.MathUtils.smoothstep(p.t, 0.45, 0.85))
       q.setFromRotationMatrix(m.lookAt(sim.pos, a, Y))
-      sim.quat.copy(q0).slerp(q, THREE.MathUtils.smoothstep(t, 0, 0.12))
-      sim.autopilot = Math.max(t, 1e-3)
+      sim.quat.copy(q0).slerp(q, THREE.MathUtils.smoothstep(p.t, 0, 0.22))
+      sim.autopilot = Math.max(p.t, 1e-3); sim.warp = dist > R * 12 ? THREE.MathUtils.smoothstep(p.t, 0.12, 0.35) * (1 - THREE.MathUtils.smoothstep(p.t, 0.62, 0.86)) : 0
     },
     onComplete() { sim.speed = 0; cancelAutopilot() },
   })
@@ -106,30 +109,36 @@ export function Flight() {
       sim.throttle = c(sim.throttle + (K('KeyW') - K('KeyS')) * dt * 0.7, 0, 1)
       if (K('Space') || I.brake) sim.throttle = Math.max(0, sim.throttle - dt * 2.5)
       sim.boost = !!(K('ShiftLeft') || K('ShiftRight')) || sim.input.keys.has('TouchBoost')
-      const want = sim.boost && sim.throttle > 0 ? BOOST * sim.throttle : CRUISE * sim.throttle
+      const real = s.scale === 'true'
+      // In true scale the distances are enormous, so speed grows with height above the nearest body.
+      const want = sim.throttle * (real ? Math.max(0.08, sim.nearestDist * (sim.boost ? 0.9 : 0.12)) : sim.boost ? BOOST : CRUISE)
       sim.speed += (want - sim.speed) * (1 - Math.exp(-dt * (want > sim.speed ? 0.9 : 1.7)))
       sim.pos.addScaledVector(a.set(0, 0, -1).applyQuaternion(sim.quat), sim.speed * dt)
-      for (const o of ALL) { const c0 = sim.bodies.get(o.id)!, r = o.radius * 1.08 + 0.8; if (a.copy(sim.pos).sub(c0).length() < r) sim.pos.copy(c0).addScaledVector(a.normalize(), r) }
-      if (sim.pos.length() < SUN_RADIUS * 1.5) sim.pos.setLength(SUN_RADIUS * 1.5)
-      if (sim.pos.length() > 7000) sim.pos.setLength(7000)
+      for (const id of ['sun', ...ALL.map((o) => o.id)]) { const c0 = sim.bodies.get(id)!, R = radius(id, real), r = id === 'sun' ? R * 1.5 : real ? R * 1.03 : R * 1.08 + 0.8; if (a.copy(sim.pos).sub(c0).length() < r) sim.pos.copy(c0).addScaledVector(a.normalize(), r) }
+      const far = real ? 5e9 / UNIT_KM : 7000
+      if (sim.pos.length() > far) sim.pos.setLength(far)
     }
+    sim.turn.yaw = sim.autopilot ? 0 : vel.yaw; sim.turn.pitch = sim.autopilot ? 0 : vel.pitch; sim.turn.roll = sim.autopilot ? 0 : vel.roll; sim.brake = !sim.autopilot && !!(K('Space') || I.brake)
+    // The shuttle is the centre of the drawn world. True scale also shrinks it to its real 37 m beside the planets.
+    frame.origin.copy(sim.pos); frame.K = s.scale === 'true' ? 8135 : 1; frame.near = s.scale === 'true' ? 2500 : 12000
     vel.bank += ((sim.autopilot ? 0 : vel.yaw) - vel.bank) * (1 - Math.exp(-dt * 3))
     const C = cam.current
     if (s.view === 'cockpit') {
-      camera.position.copy(a.set(0, 0.055, -0.315).applyQuaternion(sim.quat).add(sim.pos))
+      camera.position.copy(a.set(0, 0.055, -0.315).applyQuaternion(sim.quat))
       camera.quaternion.copy(sim.quat); C.init = false
     } else {
-      const stretch = 1 + Math.min(sim.speed / 500, 0.35)
+      const stretch = 1 + sim.warp * 0.3 + (sim.boost ? 0.12 * sim.throttle : 0)
       if (sim.speed > 3 && !sim.input.orbiting) { const k = Math.exp(-dt * 0.8); orbit.yaw *= k; orbit.pitch *= k }
       const e = 0.26 + orbit.pitch, d = 1.8 * stretch * orbit.zoom
       b.set(Math.sin(orbit.yaw) * Math.cos(e) * d, Math.sin(e) * d, Math.cos(orbit.yaw) * Math.cos(e) * d)
       if (!C.init) { C.look.copy(sim.quat); C.init = true }
       C.look.slerp(sim.quat, 1 - Math.exp(-dt * 3.4))
-      camera.position.copy(b.applyQuaternion(C.look).add(sim.pos))
+      camera.position.copy(b.applyQuaternion(C.look))
       camera.quaternion.copy(C.look).multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, 0.115 - e)).multiply(q.setFromAxisAngle(Z, vel.bank * 0.12))
     }
-    const p = camera as THREE.PerspectiveCamera, fov = (s.view === 'cockpit' ? 62 : 48) + Math.min(sim.speed / 40, 14)
+    const p = camera as THREE.PerspectiveCamera, fov = (s.view === 'cockpit' ? 62 : 48) + sim.warp * 22 + (sim.boost && !sim.autopilot ? 6 * sim.throttle : 0)
     if (Math.abs(p.fov - fov) > 0.05) { p.fov += (fov - p.fov) * Math.min(1, dt * 3); p.updateProjectionMatrix() }
+    frame.cam.copy(camera.position)
   }, -5)
   return null
 }

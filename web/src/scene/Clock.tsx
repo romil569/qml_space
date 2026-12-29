@@ -1,42 +1,50 @@
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { ALL, PLANETS, byId, type Body } from '../bodies'
+import { ALL, SUN_RADIUS } from '../bodies'
+import { compute, radius } from '../ephemeris'
 import { sim } from '../sim'
 import { useStore } from '../store'
 
-const v = new THREE.Vector3()
-function place(b: Body, out: THREE.Vector3) {
-  const a = b.angle + (sim.time / b.period) * Math.PI * 2
-  out.set(Math.cos(a) * b.orbit, Math.sin(a) * b.orbit * (b.incl ?? 0), -Math.sin(a) * b.orbit)
-  if (b.parent) {
-    const p = byId.get(b.parent)!
-    if (p.tilt > 20 && p.id !== 'earth') out.applyAxisAngle(v.set(0, 0, 1), -THREE.MathUtils.degToRad(p.tilt))
-    out.add(sim.bodies.get(b.parent)!)
-  }
-}
-for (const b of ALL) { const p = new THREE.Vector3(); sim.bodies.set(b.id, p); place(b, p); sim.prev.set(b.id, p.clone()) }
+const v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0)
+const real = () => useStore.getState().scale === 'true'
+const sky = { pos: sim.bodies, ...sim.sky }
+const update = () => { for (const [id, p] of sim.prev) p.copy(sim.bodies.get(id)!); compute(sim.ms, real(), sky) }
 
-/** Start in low Earth orbit on the sunlit side, with the Moon ahead. */
+/** Start above Earth's sunlit side. */
 export function startPose() {
-  const e = sim.bodies.get('earth')!
-  const sun = e.clone().negate().normalize(), side = new THREE.Vector3().crossVectors(sun, new THREE.Vector3(0, 1, 0)).normalize()
-  sim.pos.copy(e).addScaledVector(sun, 23).addScaledVector(side, 30).add(new THREE.Vector3(0, 9, 0))
-  const look = e.clone().addScaledVector(side, -14).addScaledVector(sun, 14)
-  sim.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(sim.pos, look, new THREE.Vector3(0, 1, 0)))
-  sim.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.45)) // bank the wings toward the Sun
+  update(); update()
+  const e = sim.bodies.get('earth')!, k = real() ? 0.86 : 1
+  const sun = e.clone().negate().normalize(), side = new THREE.Vector3().crossVectors(sun, UP).normalize()
+  sim.pos.copy(e).addScaledVector(sun, 23 * k).addScaledVector(side, 30 * k).add(new THREE.Vector3(0, 9 * k, 0))
+  if (real()) sim.pos.sub(e).setLength(20 * 1.075).add(e) // about 480 km up
+  const look = real() ? e.clone().addScaledVector(side, -24).addScaledVector(sun, 14) : e.clone().addScaledVector(side, -14).addScaledVector(sun, 14)
+  const up = real() ? sim.pos.clone().sub(e).normalize() : UP
+  sim.quat.setFromRotationMatrix(new THREE.Matrix4().lookAt(sim.pos, look, up))
+  if (!real()) sim.quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -0.45))
 }
+// Switching scale keeps the shuttle beside the same body, at the same number of radii away.
+let was = useStore.getState().scale
+useStore.subscribe((s) => {
+  if (s.scale === was) return
+  const id = sim.nearest === 'belt' ? 'mars' : sim.nearest, off = sim.pos.clone().sub(sim.bodies.get(id)!).divideScalar(radius(id, was === 'true'))
+  was = s.scale; update(); update()
+  sim.pos.copy(sim.bodies.get(id)!).addScaledVector(off.setLength(Math.min(off.length(), 8)), radius(id, s.scale === 'true')); sim.speed = sim.throttle = 0
+})
 startPose()
 
-/** Moves every body, and carries the shuttle along with whichever planet it is near. */
+/** Moves every body to its real place for the current date, and carries the shuttle along with whatever it is near. */
 export function Clock() {
-  useFrame((_, dt) => {
-    sim.time += Math.min(dt, 0.1)
-    for (const b of ALL) { sim.prev.get(b.id)!.copy(sim.bodies.get(b.id)!); place(b, sim.bodies.get(b.id)!) }
-    let best = PLANETS[0], d = Infinity
-    for (const b of PLANETS) { const k = sim.pos.distanceTo(sim.bodies.get(b.id)!) - b.radius; if (k < d) { d = k; best = b } }
-    if (d < best.radius * 9 && sim.autopilot === 0) sim.pos.add(v.copy(sim.bodies.get(best.id)!).sub(sim.prev.get(best.id)!))
-    sim.nearestDist = d
-    if (best.id !== sim.nearest) { sim.nearest = best.id; useStore.getState().set({ nearest: best.id }) }
+  useFrame((_, raw) => {
+    const dt = Math.min(raw, 0.1), t = real()
+    sim.ms += dt * 1000 * sim.rate
+    update()
+    let best = 'sun', d = Infinity, dist = 0
+    for (const id of ['sun', ...ALL.map((b) => b.id), ...(t ? [] : ['belt'])]) {
+      const R = radius(id, t), k = sim.pos.distanceTo(sim.bodies.get(id)!) - R, w = k / (id === 'belt' ? 60 : id === 'sun' && !t ? SUN_RADIUS * 0.6 : R); if (w < d) { d = w; best = id; dist = k }
+    }
+    if (best !== 'belt' && d < 12 && !sim.autopilot) sim.pos.add(v.copy(sim.bodies.get(best)!).sub(sim.prev.get(best)!))
+    sim.nearestDist = dist
+    if (best !== sim.nearest) { sim.nearest = best; useStore.getState().set({ nearest: best }) }
   }, -10)
   return null
 }
