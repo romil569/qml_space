@@ -3,6 +3,7 @@
 Same mathematics as PennyLane's default.qubit (tests/test_circuit.py checks this),
 but fast enough for repeated cross-validation.
 """
+import functools
 import math
 import torch
 
@@ -54,6 +55,16 @@ def expect_z(state, q):
     return p[:, 0] - p[:, 1]
 
 
+@functools.lru_cache(None)
+def cnot_order(n, pairs):
+    """A chain of CNOTs only reorders basis states, so apply it as one lookup."""
+    idx = torch.arange(2 ** n)
+    for a, b in pairs:
+        i = torch.arange(2 ** n)
+        idx = idx[i ^ (((i >> (n - 1 - a)) & 1) << (n - 1 - b))]
+    return idx
+
+
 def entangle(state, n, pattern):
     if pattern == "none" or n == 1:
         return state
@@ -62,9 +73,7 @@ def entangle(state, n, pattern):
         pairs.append((n - 1, 0))
     if pattern == "full":
         pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
-    for a, b in pairs:
-        state = controlled(state, X, a, b)
-    return state
+    return state.reshape(len(state), -1)[:, cnot_order(n, tuple(pairs))].reshape(state.shape)
 
 
 def original_circuit(x, w, n=4, layers=3):
@@ -98,11 +107,9 @@ def reuploading_circuit(x, w, n, layers, pattern="ring", reupload=True, axis="y"
     """
     s = zero_state(len(x), n)
     for l in range(layers):
-        if l == 0 or reupload:
-            for q in range(n):
-                s = apply_1q(s, rot(axis, x[:, q].double()), q)
+        g = rot("z", w[l, :, 2]) @ rot("y", w[l, :, 1]) @ rot("z", w[l, :, 0])
         for q in range(n):
-            for k, a in enumerate("zyz"):
-                s = apply_1q(s, rot(a, w[l, q, k]), q)
+            gate = g[q] @ rot(axis, x[:, q].double()) if l == 0 or reupload else g[q]
+            s = apply_1q(s, gate, q)
         s = entangle(s, n, pattern)
     return torch.stack([expect_z(s, q) for q in range(n)], 1)

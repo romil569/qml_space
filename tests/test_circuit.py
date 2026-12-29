@@ -27,3 +27,10 @@ def test_reuploading_matches_pennylane():
 def test_quantum_kernel_is_valid():
     X = np.random.default_rng(0).normal(size=(12, 2)); K = QuantumSVM().quantum_kernel(X, X)
     assert np.allclose(np.diag(K), 1) and np.allclose(K, K.T) and np.linalg.eigvalsh(K).min() > -1e-9
+
+
+def test_original_gradient_matches_project():
+    from esa import original
+    m = QuantumClassifier(); x = np.array([.7, -1.2])
+    g = np.array(qml.grad(m._loss_fn, 1)(x, m.weights, 1))
+    assert np.allclose(original.grad(original.embed(x)[0], 1, m.weights, m.n_layers)[0], g)
