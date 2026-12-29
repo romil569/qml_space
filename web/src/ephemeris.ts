@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { Body as B, RotateVector, Rotation_EQD_EQJ, SiderealTime, Vector as Vec, GeoMoon, HelioVector, JupiterMoons, MakeTime, RotationAxis, type Vector } from 'astronomy-engine'
+import { deepById } from './deep'
+import { deepHeight } from './deepmath'
 import { ALL, AU_KM, PLANETS, SUN_KM, SUN_RADIUS, UNIT_KM, byId, type Body } from './bodies'
 
 /** Real positions and rotation for a date, from the astronomy-engine library. */
@@ -11,7 +13,7 @@ const AST: Record<string, B> = { mercury: B.Mercury, venus: B.Venus, earth: B.Ea
 export const illustrative = (id: string) => !!byId.get(id)?.parent && !['moon', 'io', 'europa', 'ganymede', 'callisto'].includes(id)
 
 export type Sky = { pos: Map<string, THREE.Vector3>; rot: Map<string, THREE.Quaternion>; au: Map<string, number> }
-export const radius = (id: string, real: boolean) => { const b = byId.get(id); return id === 'belt' ? 7 : b ? (real ? b.km / UNIT_KM : b.radius) : real ? SUN_KM / UNIT_KM : SUN_RADIUS }
+export const radius = (id: string, real: boolean) => { const b = byId.get(id), d = deepById.get(id); return d ? deepHeight(d, real) / 2 : id === 'belt' ? 7 : b ? (real ? b.km / UNIT_KM : b.radius) : real ? SUN_KM / UNIT_KM : SUN_RADIUS }
 
 const n = new THREE.Vector3(), node = new THREE.Vector3(), m = new THREE.Vector3(), p = new THREE.Vector3(), z = new THREE.Vector3(), v = new THREE.Vector3(), M = new THREE.Matrix4()
 const poles = new Map<string, [THREE.Vector3, THREE.Vector3]>()

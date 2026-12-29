@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { useStore } from '../store'
 
+/** Loading progress, read a few times a second by the start screen. Telling React about every single file can overload it. */
+export const loading = { done: 0, total: 0 }
+THREE.DefaultLoadingManager.onStart = THREE.DefaultLoadingManager.onProgress = (_, done, total) => { loading.done = done; loading.total = total }
+
 const cache = new Map<string, Promise<THREE.Texture>>()
-export function loadTexture(name: string, level: 'ultra' | 'high' | 'low', data = false) {
-  const key = `${level}/${name}`
-  if (!cache.has(key)) cache.set(key, new THREE.TextureLoader().loadAsync(`/textures/${key}.webp`).then((t) => {
+export function loadTexture(name: string, level: 'ultra' | 'high' | 'low' | null, data = false) {
+  const key = level ? `textures/${level}/${name}` : name
+  if (!cache.has(key)) cache.set(key, new THREE.TextureLoader().loadAsync(`/${key}.webp`).then((t) => {
     t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace
-    t.wrapS = THREE.RepeatWrapping
+    t.wrapS = level ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
     t.anisotropy = level === 'low' ? 2 : level === 'high' ? 8 : 16
     return t
   }))

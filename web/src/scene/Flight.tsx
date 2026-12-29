@@ -3,7 +3,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import { ALL, UNIT_KM, byId } from '../bodies'
+import { DEEP, deepById } from '../deep'
+import { deepHeight, deepTurn, eyeOf } from '../deepmath'
 import { radius } from '../ephemeris'
+import { pilot } from './fly'
 import { frame, sim } from '../sim'
 import { useStore } from '../store'
 
@@ -33,6 +36,8 @@ export function flyTo(id: string) {
   const side = new THREE.Vector3().crossVectors(toSun, Y).normalize()
   const away = body?.rings ? 4.6 : 3.1
   const offset = id === 'sun' ? toSun.multiplyScalar(R * 3.4) : toSun.multiplyScalar(R * away * 0.72).addScaledVector(side, R * away * 0.68).addScaledVector(Y, R * away * 0.2)
+  const deep = deepById.get(id)
+  if (deep) offset.set(0, 0, 1.1 * eyeOf(deep) * deepHeight(deep, real)).applyQuaternion(deepTurn(deep)) // arrive just behind the point where the photo lines up
   const end = c0.clone().add(offset), dist = from.distanceTo(end)
   // Bend the path up and out so that it clears the Sun.
   const mid = from.clone().add(end).multiplyScalar(0.5)
@@ -53,10 +58,18 @@ export function flyTo(id: string) {
       a.lerp(b.copy(now()), THREE.MathUtils.smoothstep(p.t, 0.45, 0.85))
       q.setFromRotationMatrix(m.lookAt(sim.pos, a, Y))
       sim.quat.copy(q0).slerp(q, THREE.MathUtils.smoothstep(p.t, 0, 0.22))
-      sim.autopilot = Math.max(p.t, 1e-3); sim.warp = dist > R * 12 ? THREE.MathUtils.smoothstep(p.t, 0.12, 0.35) * (1 - THREE.MathUtils.smoothstep(p.t, 0.62, 0.86)) : 0
+      sim.autopilot = Math.max(p.t, 1e-3); sim.warp = deep || dist > R * 12 ? THREE.MathUtils.smoothstep(p.t, 0.12, 0.35) * (1 - THREE.MathUtils.smoothstep(p.t, 0.62, 0.86)) : 0
     },
     onComplete() { sim.speed = 0; cancelAutopilot() },
   })
+}
+
+pilot.go = flyTo
+
+/** Outside the planets there is far more room, so the shuttle flies faster, and eases off again beside each deep-space place. */
+function room() {
+  let k = 1; for (const d of DEEP) k = Math.min(k, a.copy(sim.bodies.get(d.id)!).sub(sim.pos).length() / d.h / 3)
+  return 1 + 28 * THREE.MathUtils.smoothstep(sim.pos.length(), 5000, 7200) * Math.max(0.3, k)
 }
 
 export function Flight() {
@@ -67,19 +80,21 @@ export function Flight() {
     let id = -1, x0 = 0, y0 = 0, right = false
     const typing = (e: KeyboardEvent) => { const t = (e.target as HTMLElement).tagName; return /INPUT|SELECT|TEXTAREA/.test(t) || (/BUTTON|SUMMARY|^A$/.test(t) && /Space|Enter/.test(e.code)) }
     const kd = (e: KeyboardEvent) => {
-      if (e.code === 'Escape') useStore.getState().set({ panel: 'none', eventId: null })
+      if (document.querySelector('dialog[open]')) return // the full-screen photo handles its own keys
+      if (e.code === 'Escape') useStore.getState().set({ panel: 'none', eventId: null, photo: false })
       if (typing(e) || e.ctrlKey || e.metaKey || useStore.getState().eventId !== null) return
       if (/^(Arrow|Space)/.test(e.code)) e.preventDefault()
       I.keys.add(e.code)
       if (e.code === 'KeyC' && !e.repeat) { const s = useStore.getState(); s.set({ view: s.view === 'chase' ? 'cockpit' : 'chase' }) }
+      if (e.code === 'KeyP' && !e.repeat) { const s = useStore.getState(); if (s.started) s.set({ photo: !s.photo, panel: 'none' }) }
       if (sim.autopilot && /^(Key[WASDQE]|Arrow)/.test(e.code)) cancelAutopilot()
     }
     const ku = (e: KeyboardEvent) => I.keys.delete(e.code)
     const blur = () => I.keys.clear()
-    const pd = (e: PointerEvent) => { right = sim.input.orbiting = e.button === 2; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; el.setPointerCapture(id); (document.activeElement as HTMLElement)?.blur?.() }
+    const pd = (e: PointerEvent) => { right = sim.input.orbiting = e.button === 2 || useStore.getState().photo; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; el.setPointerCapture(id); (document.activeElement as HTMLElement)?.blur?.() }
     const pm = (e: PointerEvent) => {
       if (e.pointerId !== id) return
-      if (right) { orbit.yaw -= e.movementX * 0.006; orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + e.movementY * 0.005, -1.2, 1.2); return }
+      if (right) { const f = sim.hide ? 0.3 : 1; orbit.yaw -= e.movementX * 0.006 * f; orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + e.movementY * 0.005 * f, -1.2, 1.2); return }
       const r = Math.min(innerWidth, innerHeight) * 0.32
       I.yaw = THREE.MathUtils.clamp((e.clientX - x0) / r, -1, 1); I.pitch = THREE.MathUtils.clamp((e.clientY - y0) / r, -1, 1)
       if (sim.autopilot && Math.hypot(I.yaw, I.pitch) > 0.15) cancelAutopilot()
@@ -116,11 +131,11 @@ export function Flight() {
       sim.boost = !!(K('ShiftLeft') || K('ShiftRight')) || sim.input.keys.has('TouchBoost')
       const real = s.scale === 'true'
       // In true scale the distances are enormous, so speed grows with height above the nearest body.
-      const want = sim.throttle * (real ? Math.max(0.08, sim.nearestDist * (sim.boost ? 0.9 : 0.12)) : sim.boost ? BOOST : CRUISE)
+      const want = sim.throttle * (real ? Math.max(0.08, sim.nearestDist * (sim.boost ? 0.9 : 0.12)) : (sim.boost ? BOOST : CRUISE) * room())
       sim.speed += (want - sim.speed) * (1 - Math.exp(-dt * (want > sim.speed ? 0.9 : 1.7)))
       sim.pos.addScaledVector(a.set(0, 0, -1).applyQuaternion(sim.quat), sim.speed * dt)
       for (const id of ['sun', ...ALL.map((o) => o.id)]) { const c0 = sim.bodies.get(id)!, R = radius(id, real), r = id === 'sun' ? R * 1.5 : real ? R * 1.03 : R * 1.08 + 0.8; if (a.copy(sim.pos).sub(c0).length() < r) sim.pos.copy(c0).addScaledVector(a.normalize(), r) }
-      const far = real ? 5e9 / UNIT_KM : 7000
+      const far = real ? 3e10 / UNIT_KM : 32000
       if (sim.pos.length() > far) sim.pos.setLength(far)
     }
     if (sim.autopilot) sim.jet.yaw = sim.jet.pitch = sim.jet.roll = sim.jet.brake = 0
@@ -128,7 +143,7 @@ export function Flight() {
     frame.origin.copy(sim.pos); frame.K = s.scale === 'true' ? 8135 : 1; frame.near = s.scale === 'true' ? 2500 : 12000
     vel.bank += ((sim.autopilot ? 0 : vel.yaw) - vel.bank) * (1 - Math.exp(-dt * 3))
     const C = cam.current
-    if (sim.hide) { camera.position.set(0, 0, 0); camera.quaternion.copy(sim.quat); frame.cam.set(0, 0, 0); const c = camera as THREE.PerspectiveCamera; c.fov = sim.fov; c.updateProjectionMatrix(); return }
+    if (sim.hide) { camera.position.set(0, 0, 0); camera.quaternion.copy(sim.quat); camera.quaternion.multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, -orbit.pitch)); frame.cam.set(0, 0, 0); const c = camera as THREE.PerspectiveCamera; c.fov = Math.min(100, sim.fov * orbit.zoom); c.updateProjectionMatrix(); return }
     if (s.view === 'cockpit') {
       // Look around from the commander's seat with the right mouse button. The view drifts back when you fly.
       if (!sim.input.orbiting && (sim.throttle > 0 || sim.autopilot)) { const k = Math.exp(-dt * 1.2); orbit.yaw *= k; orbit.pitch *= k }

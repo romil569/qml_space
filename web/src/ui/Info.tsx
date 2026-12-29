@@ -1,26 +1,23 @@
+import { DEEP } from '../deep'
 import { Shell } from './Bits'
-const KEYS = [['Drag, or arrow keys', 'Steer'], ['W and S', 'More or less throttle'], ['Shift', 'Sci-fi boost while held'], ['Space', 'Brake'], ['A and D', 'Turn left and right'], ['Q and E', 'Roll'], ['C', 'Switch between outside and cockpit'], ['Right-drag, scroll', 'Look around the shuttle, zoom'], ['Esc', 'Close a panel']]
+const KEYS = [['Drag, or arrow keys', 'Steer'], ['W and S', 'More or less throttle'], ['Shift', 'Sci-fi boost while held'], ['Space', 'Brake'], ['A and D', 'Turn left and right'], ['Q and E', 'Roll'], ['C', 'Switch between outside and cockpit'], ['Right-drag, scroll', 'Look around the shuttle, zoom'], ['P', 'Photo mode, then Enter to save a picture'], ['Esc', 'Close a panel']]
 export function Guide({ onClose }: { onClose?: () => void }) {
   return (
     <Shell title="How to fly" onClose={onClose}>
       <dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <p>On a phone or tablet, use the stick on the left to steer and the buttons on the right for throttle.</p>
-      <p>Autopilot flies you to any planet, the Moon, the Sun or the asteroid belt. Steering takes back control.</p>
+      <p>Autopilot flies you to the Sun, the planets, the Moon, the asteroid belt and 13 deep-space places. Steering takes back control.</p>
       <h3>What is real and what isn't</h3>
       <p>Planets, the Moon and Jupiter's four big moons are at their real places for the date shown. They also tilt and turn as they really do. Other moons are placed for illustration.</p>
       <p>Cinematic scale compresses sizes and distances so you can see and reach everything. True scale, under Display, uses the real ones.</p>
-      <p>The stars are real. The nebulae and the galaxy are at their real places but drawn much larger. Stars fade when a bright planet fills the view, as they do in real photos.</p>
+      <p>The background stars are real. Nebulae and galaxies are real photos, placed in their real directions in the sky. Their positions, sizes and distances are artistic in both scales, because the real ones are far too large to fly. The depth inside them is our own estimate, not a measurement.</p>
+      <p>Webb and Chandra photos show light that eyes can't see, in colours chosen by scientists. Stars fade when a bright planet fills the view, as they do in real photos.</p>
       <p>The shuttle's steering jets are realistic. The big engine flames, warp streaks and travel speeds are science fiction. So is the sound, since space is silent.</p>
       <p>Every collision number and prediction comes from the project's backend, which uses real ESA data and the trained models.</p>
     </Shell>
   )
 }
 const A = ({ h, children }: { h: string; children: string }) => <a href={h} target="_blank" rel="noreferrer">{children}</a>
-const PHOTOS = [
-  ['Orion Nebula, Hubble', 'https://esahubble.org/images/heic0601a/', 'NASA, ESA, M. Robberto (Space Telescope Science Institute/ESA) and the Hubble Space Telescope Orion Treasury Project Team'],
-  ['Whirlpool Galaxy, Hubble', 'https://esahubble.org/images/heic0506a/', 'NASA, ESA, S. Beckwith (STScI), and The Hubble Heritage Team (STScI/AURA)'],
-  ['Cosmic Cliffs in the Carina Nebula, Webb. Infrared light with assigned colours', 'https://science.nasa.gov/asset/webb/cosmic-cliffs-in-the-carina-nebula-nircam-image/', 'NASA, ESA, CSA, STScI'],
-]
 const N = 'https://www.nasa.gov/', J = 'https://science.nasa.gov/photojournal/', I = 'https://images.nasa.gov/details/'
 const REFS = [
   ['Earthset, Artemis II', `${N}image-detail/art002e009288/`, 'NASA'], ['Shadows at the Edge of Lunar Day', `${N}image-detail/amf-art002e009281/`, 'NASA'], ['Artemis II in Eclipse', `${N}image-detail/amf-art002e009301/`, 'NASA'], ['Apollo 8: Earthrise', `${N}image-article/apollo-8-earthrise/`, 'NASA'],
@@ -44,9 +41,10 @@ export function Credits({ onClose }: { onClose?: () => void }) {
       <p>Stars and Milky Way from <A h="https://svs.gsfc.nasa.gov/4851">Deep Star Maps 2020</A>: NASA/Goddard Space Flight Center Scientific Visualization Studio.</p>
       <h3>Shuttle and the other moons</h3>
       <p>Model and maps from <A h="https://github.com/nasa/NASA-3D-Resources">NASA 3D Resources</A>, free of copyright. Converted, with two swapped side textures corrected and the NASA logo removed.</p>
-      <h3>Nebulae and galaxy</h3>
-      <p>Hubble photos from <A h="https://esahubble.org/">ESA/Hubble</A>, {cc}. We resized all three, darkened the backgrounds and faded the edges.</p>
-      <ul>{PHOTOS.map(([n, h, c]) => <li key={n}><A h={h}>{n}</A>: {c}</li>)}</ul>
+      <h3>Nebulae, galaxies and deep fields</h3>
+      <p>Photos marked CC BY 4.0 come from <A h="https://esahubble.org/copyright/">ESA/Hubble</A> under {cc}. The others are from NASA, under <A h="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA's media guidelines</A> and the <A h="https://www.stsci.edu/copyright">STScI content use policy</A>.</p>
+      <p>The gallery shows each photo resized only. For the 3D scenes we changed all of them: resized, faded the edges, darkened the background, moved many stars into separate layers and added estimated depth and extra haze. Other changes are listed beside each photo.</p>
+      <ul>{DEEP.map((d) => <li key={d.id}><A h={d.source}>{`${d.name}, ${d.telescope}`}</A>: {d.credit}{d.licence === 'cc' ? '. CC BY 4.0' : ''}{d.edits && `. We also ${d.edits}`}</li>)}</ul>
       <h3>Reference photos</h3>
       <p>We compared our colours, light and detail with these photos. They are not shown in the app.</p>
       <ul>{REFS.map(([n, h, c]) => <li key={n}><A h={h}>{n}</A>: {c}</li>)}</ul>

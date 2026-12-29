@@ -1,6 +1,8 @@
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { ALL, SUN_RADIUS } from '../bodies'
+import { DEEP } from '../deep'
+import { deepPos, eyeOf } from '../deepmath'
 import { compute, radius } from '../ephemeris'
 import { sim } from '../sim'
 import { useStore } from '../store'
@@ -8,7 +10,7 @@ import { useStore } from '../store'
 const v = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0)
 const real = () => useStore.getState().scale === 'true'
 const sky = { pos: sim.bodies, ...sim.sky }
-const update = () => { for (const [id, p] of sim.prev) p.copy(sim.bodies.get(id)!); compute(sim.ms, real(), sky) }
+const update = () => { for (const [id, p] of sim.prev) p.copy(sim.bodies.get(id)!); compute(sim.ms, real(), sky); for (const d of DEEP) deepPos(d, real(), sim.bodies.get(d.id)!) }
 
 /** Start above Earth's sunlit side. */
 export function startPose() {
@@ -44,6 +46,8 @@ export function Clock() {
     for (const id of ['sun', ...ALL.map((b) => b.id), ...(t ? [] : ['belt'])]) {
       const R = radius(id, t), k = sim.pos.distanceTo(sim.bodies.get(id)!) - R, w = k / (id === 'belt' ? 60 : id === 'sun' && !t ? SUN_RADIUS * 0.6 : R); if (w < d) { d = w; best = id; dist = k }
     }
+    // Deep-space places only take over once you are clearly on your way to one.
+    for (const p of DEEP) { const R = radius(p.id, t), k = sim.pos.distanceTo(sim.bodies.get(p.id)!), w = (k / R / eyeOf(p)) * 10; if (w < d) { d = w; best = p.id; dist = Math.max(R * 0.4, k - R) } }
     sim.docked = best !== 'belt' && d < 12
     sim.nearestDist = dist
     if (best !== sim.nearest) { sim.nearest = best; useStore.getState().set({ nearest: best }) }

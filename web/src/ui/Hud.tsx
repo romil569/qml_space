@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { useProgress } from '@react-three/drei'
 import { AU_KM, PLANETS, UNIT_KM, byId } from '../bodies'
 import { illustrative, radius } from '../ephemeris'
+import { DEEP, deepById } from '../deep'
 import { FACTS } from '../facts'
 import { cancelAutopilot, flyTo, orbit } from '../scene/Flight'
+import { loading } from '../scene/textures'
 import { sim } from '../sim'
 import { startSound } from '../sound'
 import { useStore } from '../store'
+import { Licence } from './Gallery'
 import { NAV, Panels } from './Panels'
+import { Photo } from './Photo'
 
 const STOPS: [string, string][] = [['sun', 'Sun'], ['mercury', 'Mercury'], ['venus', 'Venus'], ['earth', 'Earth'], ['moon', 'Moon'], ['mars', 'Mars'], ['belt', 'Asteroid belt'], ...PLANETS.slice(4).map((p) => [p.id, p.name] as [string, string])]
-const nameOf = (id: string) => STOPS.find((s) => s[0] === id)?.[1] ?? byId.get(id)?.name ?? id
+const nameOf = (id: string) => STOPS.find((s) => s[0] === id)?.[1] ?? byId.get(id)?.name ?? deepById.get(id)?.name ?? id
 const touch = matchMedia('(pointer: coarse)').matches
 
 export function Loader() {
-  const { active, progress } = useProgress(), started = useStore((s) => s.started), set = useStore((s) => s.set), [top, setTop] = useState(0), [ok, setOk] = useState(false)
+  const [{ active, progress }, setP] = useState({ active: true, progress: 0 }), started = useStore((s) => s.started), set = useStore((s) => s.set), [top, setTop] = useState(0), [ok, setOk] = useState(false)
+  useTick(() => { const a = loading.done < loading.total, p = loading.total ? (loading.done / loading.total) * 100 : 0; setP((o) => (o.active === a && o.progress === p ? o : { active: a, progress: p })) })
   useEffect(() => { setTop((t) => Math.max(t, progress)) }, [progress])
   useEffect(() => { if (active || top < 1) return; const t = setTimeout(() => setOk(true), 500); return () => clearTimeout(t) }, [active, top])
   useEffect(() => { const t = setTimeout(() => setOk(true), 45000); return () => clearTimeout(t) }, []) // never trap anyone here
@@ -44,13 +48,15 @@ export function Hud() {
     addEventListener('pointerdown', away); addEventListener('keydown', away); return () => { removeEventListener('pointerdown', away); removeEventListener('keydown', away) }
   }, [open])
   if (!s.started) return <Loader />
+  if (s.photo) return <div className="hud"><Photo /></div>
+  const deep = deepById.get(s.target ?? s.nearest)
   const go = (id: string) => { setOpen(null); s.set({ panel: 'none', eventId: null }); flyTo(id) }, tog = (k: 'fly' | 'time' | 'set') => setOpen(open === k ? null : k)
   return (
     <div ref={root} className={`hud ${s.panel !== 'none' ? 'busy' : ''} ${s.view}`}
       // After a mouse click, give the keyboard back to flying, so Space brakes instead of pressing the button again.
-      onClick={(e) => { if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur() }}>
+      onClick={(e) => { const t = e.target as HTMLElement; if (e.detail > 0 && !t.closest('dialog')) t.closest('button')?.blur() }}>
       <div className="top">
-        <div className="where"><b>{s.target ? `Flying to ${nameOf(s.target)}` : encounter ? 'Watching a close approach' : `Near ${nameOf(s.nearest)}`}</b><span>{encounter ? 'Orbit animation is illustrative' : s.scale === 'true' ? 'True scale: real sizes and distances' : 'Cinematic scale: sizes and distances are compressed'}</span></div>
+        <div className="where"><b>{s.target ? `Flying to ${nameOf(s.target)}` : encounter ? 'Watching a close approach' : `Near ${nameOf(s.nearest)}`}</b><span>{encounter ? 'Orbit animation is illustrative' : deep ? 'Position, size and distance are artistic' : s.scale === 'true' ? 'True scale: real sizes and distances' : 'Cinematic scale: sizes and distances are compressed'}</span></div>
         <nav aria-label="Project">{NAV.map(([id, n]) => <button key={id} aria-pressed={s.panel === id} onClick={() => { setOpen(null); if (id === 'conjunction') cancelAutopilot(); s.set(s.panel === id ? { panel: 'none', eventId: null } : { panel: id, ...(id !== 'conjunction' && id !== 'circuit' && { eventId: null }) }) }}>{n}</button>)}</nav>
       </div>
       {!encounter && s.card && s.panel === 'none' && <Card id={s.target ?? s.nearest} />}
@@ -59,10 +65,14 @@ export function Hud() {
         <div className="acts">
           <div className="pop"><button className="cell" aria-expanded={open === 'time'} onClick={() => tog('time')}><Clock /></button>{open === 'time' && <Time />}</div>
           <div className="pop"><button className="btn" aria-expanded={open === 'set'} onClick={() => tog('set')}>Display</button>{open === 'set' && <Settings />}</div>
+          <button className="btn" onClick={() => { setOpen(null); s.set({ photo: true, panel: 'none' }) }}>Photo mode</button>
           <button className="btn" aria-pressed={s.card} onClick={() => s.set({ card: !s.card })}>Facts</button>
           <button className="btn" onClick={() => { orbit.yaw = orbit.pitch = 0; s.set({ view: s.view === 'chase' ? 'cockpit' : 'chase' }) }}>{s.view === 'chase' ? 'Cockpit' : 'Outside'}</button>
           <div className="pop">
-            {open === 'fly' && <ul className="drop" aria-label="Autopilot destinations">{STOPS.filter(([id]) => s.scale !== 'true' || id !== 'belt').map(([id, n]) => <li key={id}><button onClick={() => go(id)}>{n}</button></li>)}</ul>}
+            {open === 'fly' && <div className="drop fly" role="group" aria-label="Autopilot destinations">
+              {([['Solar system', STOPS.filter(([id]) => s.scale !== 'true' || id !== 'belt')], ...(['Nebulae', 'Galaxies', 'Deep fields'] as const).map((g) => [g, DEEP.filter((d) => d.group === g).map((d) => [d.id, d.name])])] as [string, [string, string][]][]).map(([g, l]) => <section key={g}><h3>{g}</h3><ul>{l.map(([id, n]) => <li key={id}><button onClick={() => go(id)}>{n}</button></li>)}</ul></section>)}
+              <p>Nebulae and galaxies lie in their real directions. Their distances and sizes here are artistic.</p>
+            </div>}
             <button className="btn go" aria-expanded={open === 'fly'} onClick={() => (s.target ? cancelAutopilot() : tog('fly'))}>{s.target ? 'Stop autopilot' : 'Fly to'}</button>
           </div>
         </div>
@@ -94,7 +104,7 @@ function Time() {
     </div>
   )
 }
-const Q = [['low', 'Low', 'Older laptops and phones'], ['high', 'High', 'Most laptops'], ['ultra', 'Ultra', 'Gaming laptops. Loads 8K maps, about 55 MB']] as const
+const Q = [['low', 'Low', 'Older laptops and phones'], ['high', 'High', 'Most laptops'], ['ultra', 'Ultra', 'Gaming laptops. Loads the largest maps, about 65 MB']] as const
 const SCALES = [['cinematic', 'Cinematic', 'Compressed, so everything is easy to reach'], ['true', 'True scale', 'Real sizes and distances. Space is mostly empty']] as const
 function Settings() {
   const s = useStore()
@@ -108,7 +118,21 @@ function Settings() {
     </div>
   )
 }
-function Card({ id }: { id: string }) {
+function Card({ id }: { id: string }) { const d = deepById.get(id); return d ? <DeepCard d={d} /> : <BodyCard id={id} /> }
+function DeepCard({ d }: { d: (typeof DEEP)[number] }) {
+  const set = useStore((s) => s.set)
+  return (
+    <aside className="card" aria-label={`Facts about ${d.name}`}>
+      <header><h2>{d.name}</h2><button className="icon" aria-label="Close facts" onClick={() => set({ card: false })}><svg viewBox="0 0 20 20" aria-hidden><path d="M4 4l12 12M16 4L4 16" /></svg></button></header>
+      <p className="say">{d.about}</p>
+      <dl>{d.rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>Photo by</dt><dd>{d.telescope}</dd></div></dl>
+      <p className="art">Only its direction in the sky is real. Its position, size, distance and depth here are artistic.</p>
+      <p>{d.colour}</p>
+      <p>Credit: {d.credit}. <Licence d={d} />. <a href={d.source} target="_blank" rel="noreferrer">Source</a></p>
+    </aside>
+  )
+}
+function BodyCard({ id }: { id: string }) {
   const s = useStore(), b = byId.get(id), f = FACTS[id], now = useRef<HTMLElement>(null), au = b && !b.parent
   useTick(() => { const d = sim.sky.au.get(id); if (d) put(now.current, au ? `${d.toFixed(3)} AU, ${km(d * AU_KM)}` : km(d)) })
   const rows: [string, string][] = f?.rows ?? (b ? [['Diameter', km(b.km * 2)], [`Average distance from ${nameOf(b.parent!)}`, km(b.au)], ['One orbit', `${b.days.toFixed(1)} days`]] : [])
@@ -123,14 +147,14 @@ function Card({ id }: { id: string }) {
   )
 }
 function Telemetry() {
-  const bar = useRef<HTMLElement>(null), thr = useRef<HTMLElement>(null), alt = useRef<HTMLElement>(null), spd = useRef<HTMLElement>(null)
+  const what = useRef<HTMLElement>(null), bar = useRef<HTMLElement>(null), thr = useRef<HTMLElement>(null), alt = useRef<HTMLElement>(null), spd = useRef<HTMLElement>(null)
   useTick(() => {
     const st = useStore.getState(), real = st.scale === 'true', t = sim.autopilot ? 1 : sim.throttle, fast = (sim.boost && t > 0) || sim.warp > 0.1, id = st.target ?? sim.nearest, R = radius(id, real), d = Math.max(0, sim.pos.distanceTo(sim.bodies.get(id) ?? sim.pos) - R)
     if (bar.current) { bar.current.style.transform = `scaleX(${sim.autopilot || t})`; bar.current.dataset.boost = String(fast) }
     put(thr.current, sim.autopilot ? `Autopilot ${Math.round(sim.autopilot * 100)}%` : `${Math.round(t * 100)}%${fast ? ', sci-fi boost' : ''}`)
-    put(alt.current, real ? km(d * UNIT_KM) : `${(d / R).toFixed(1)} × its radius`); put(spd.current, real ? `${km(sim.speed * UNIT_KM)}/s` : sim.speed < 0.05 ? 'Stopped' : `${sim.speed.toFixed(0)} units/s`)
+    const deep = deepById.get(id); put(what.current, deep && innerWidth > 600 ? 'Distance (artistic)' : deep ? 'Distance' : 'Height'); put(alt.current, deep ? `${((d + R) / (R * 2 * deep.aspect)).toFixed(1)} × its width` : real ? km(d * UNIT_KM) : `${(d / R).toFixed(1)} × its radius`); put(spd.current, real ? `${km(sim.speed * UNIT_KM)}/s` : sim.speed < 0.05 ? 'Stopped' : `${sim.speed.toFixed(0)} units/s`)
   })
-  return <dl className="tele"><div><dt>Height</dt><dd ref={alt} className="num" /></div><div><dt>Speed</dt><dd ref={spd} className="num" /></div><div className="thr"><dt>Throttle</dt><dd ref={thr} className="num" /><i><i ref={bar} /></i></div></dl>
+  return <dl className="tele"><div><dt ref={what}>Height</dt><dd ref={alt} className="num" /></div><div><dt>Speed</dt><dd ref={spd} className="num" /></div><div className="thr"><dt>Throttle</dt><dd ref={thr} className="num" /><i><i ref={bar} /></i></div></dl>
 }
 
 function Touch() {

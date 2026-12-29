@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import { deepById } from '../deep'
 import { radius } from '../ephemeris'
 import { sim } from '../sim'
 import { useStore } from '../store'
@@ -188,6 +189,8 @@ export function Shuttle() {
     shine.current.position.copy(d).multiplyScalar(-4)
     shine.current.color.set(SHINE[sim.nearest] ?? '#9a948c')
     shine.current.intensity = sim.nearest === 'sun' || sim.nearest === 'belt' ? 0 : 3.4 * phase * phase * Math.min(1, (R / far) ** 2 * 1.2)
+    const glow = deepById.get(sim.nearest)
+    if (glow) { shine.current.color.set(glow.glow); shine.current.intensity = 1.5 * (1 - THREE.MathUtils.smoothstep(far / R, 2.5, 9)) } // the soft glow of the gas ahead
     target.updateMatrixWorld()
   })
   return (

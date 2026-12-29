@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { ALL } from './bodies'
+import { DEEP } from './deep'
 import type { Sky } from './ephemeris'
 
 const ids = ['sun', ...ALL.map((b) => b.id)]
-const vecs = () => new Map(ids.map((id) => [id, new THREE.Vector3()]))
+const vecs = () => new Map([...ids, ...DEEP.map((d) => d.id)].map((id) => [id, new THREE.Vector3()]))
 /** Fast-changing state, kept outside React so nothing re-renders every frame. Positions are in world units with the Sun at the origin. */
 export const sim = {
   pos: new THREE.Vector3(), quat: new THREE.Quaternion(), speed: 0, throttle: 0, boost: false, warp: 0,

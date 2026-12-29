@@ -26,10 +26,20 @@ cd web && npm ci && npm run build && cd ..
 python -m api
 ```
 
+### Deep space
+
+**Fly to** also lists 13 nebulae, galaxies and deep fields. Each one is a real Webb, Hubble, Chandra or Spitzer photo turned
+into a 3D scene you can fly through. **Space Gallery** shows the original photos full screen with credits and source links.
+**Photo mode** (or the P key) hides the interface. Press **Take photo** or Enter to save a PNG in your Downloads folder.
+
+The gallery photos are in `web/public/gallery` and the 3D layers in `web/public/deep`. `web/tools/deep.py` made both from
+the original downloads. You don't need to run it.
+
 ### What is real
 
 Planet, Moon and Galilean moon positions, rotation, star positions and lunar relief are real. Cinematic scale compresses
-sizes and distances. True scale does not. Other moon positions, close-approach orbit animations, warp and
+sizes and distances. True scale does not. Nebulae and galaxies lie in their real
+directions, but their positions, sizes, distances and depth are artistic in both scales. Other moon positions, close-approach orbit animations, warp and
 the large engine flames are illustrative. All image and data credits are on the Credits page. NASA and ESA did not
 make, review or endorse this project.
 

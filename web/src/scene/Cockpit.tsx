@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { PLANETS, UNIT_KM, byId } from '../bodies'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { get, type Results } from '../api'
+import { deepById } from '../deep'
 import { radius } from '../ephemeris'
 import { sim } from '../sim'
 import { useStore } from '../store'
@@ -91,7 +92,7 @@ function Controls({ sw = [], kn = [], pb = [], rings = [] }: { sw?: Item[]; kn?:
 const row = (x0: number, x1: number, y: number, n: number): Item[] => Array.from({ length: n }, (_, i) => [n > 1 ? x0 + ((x1 - x0) * i) / (n - 1) : x0, y])
 const P = (...a: [number, number][]) => a.map(([x, y]) => at(x, y) as Item)
 const km = (v: number) => (v >= 1e7 ? `${(v / 1e6).toLocaleString('en-US', { maximumFractionDigits: 0 })} million km` : `${Number(v.toPrecision(3)).toLocaleString('en-US')} km`)
-const nameOf = (id: string) => (id === 'sun' ? 'Sun' : id === 'belt' ? 'Asteroid belt' : byId.get(id)!.name)
+const nameOf = (id: string) => (id === 'sun' ? 'Sun' : id === 'belt' ? 'Asteroid belt' : (byId.get(id) ?? deepById.get(id))!.name)
 
 /** Flight deck. Every display reads live flight state, and the centre one shows real results from the backend. */
 export function Cockpit() {
@@ -143,7 +144,7 @@ export function Cockpit() {
       if (!res) row(130, 'Waiting for backend', '')
       else { res.models.slice(0, 4).forEach((m, k) => { const v = m.metrics.pr_auc.mean, y = 122 + k * 88; row(y, { rule: 'Rule (main alert)', mlp: 'Neural network', xgb: 'XGBoost', quantum: 'Quantum (exp.)' }[m.key]!, v.toFixed(3), m.key === 'rule' ? GREEN : INK); g.fillStyle = '#12222c'; g.fillRect(28, y + 14, 456, 12); g.fillStyle = m.key === 'rule' ? '#3987e5' : m.key === 'quantum' ? '#9085e9' : '#199e70'; g.fillRect(28, y + 14, 456 * v, 12) }); g.fillStyle = DIM; g.font = `400 25px ${FONT}`; g.fillText('Real ESA close approaches', 28, 488) }
     } else if (i === 3) {
-      title(st.target ? 'Autopilot target' : 'Nearest body'); row(130, 'Body', nameOf(id), AMBER); row(196, 'Distance', real ? km(dist * UNIT_KM) : `${(dist / R).toFixed(1)} radii`)
+      title(st.target ? 'Autopilot target' : 'Nearest body'); row(130, 'Body', nameOf(id), AMBER); row(196, deepById.has(id) ? 'Artistic distance' : 'Distance', deepById.has(id) ? `${((dist + R) / (2 * R * deepById.get(id)!.aspect)).toFixed(1)} widths` : real ? km(dist * UNIT_KM) : `${(dist / R).toFixed(1)} radii`)
       if (real) row(262, 'Speed', `${km(sim.speed * UNIT_KM).replace(' km', '')} km/s`)
       if (st.target) { row(328, 'Trip', `${Math.round(sim.autopilot * 100)}%`); g.fillStyle = '#12222c'; g.fillRect(28, 350, 456, 14); g.fillStyle = AMBER; g.fillRect(28, 350, 456 * sim.autopilot, 14) }
       g.fillStyle = DIM; g.font = `400 25px ${FONT}`; g.fillText(real ? 'True scale' : 'Cinematic scale, compressed', 28, 488)
