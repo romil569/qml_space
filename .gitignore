@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+data/esa/
+outputs/kaggle_data/
+outputs/tle_data/
