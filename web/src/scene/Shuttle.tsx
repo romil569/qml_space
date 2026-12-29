@@ -32,6 +32,7 @@ function detail(m: THREE.MeshStandardMaterial, skin: Skin) {
       float seamH=0.,toneR=0.;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec2 p=face(); ${skin === 'tiles' ? 'p=mat2(.7071,-.7071,.7071,.7071)*p; vec2 a=grid(p,vec2(6.),.5), b=grid(p,vec2(24.),.9);' : skin === 'blanket' ? 'vec2 a=grid(p,vec2(12.),.5), b=grid(p,vec2(48.,36.),1.);' : 'vec2 a=grid(p,vec2(23.,60.),.45), b=grid(p,vec2(184.,64.),1.5);'}
+        float dk=dot(diffuseColor.rgb,vec3(.333)); diffuseColor.rgb=mix(vec3(dk),diffuseColor.rgb,smoothstep(.03,.22,dk));
         float grime=fbm(vec3(vOP.x*.012,vOP.yz*.05)), streak=fbm(vec3(vOP.x*.006,vOP.y*.16,vOP.z*.16));
         float fade=1.-smoothstep(1.5,7.,max(fwidth(p.x),fwidth(p.y)));
         seamH=max(a.x*.6,b.x); toneR=a.y*fade+b.y*.7;
@@ -172,7 +173,7 @@ export function Shuttle() {
   const plumes = useRef<(THREE.Group | null)[]>([])
   const target = useMemo(() => new THREE.Object3D(), [])
   useFrame((_, dt) => {
-    group.current.quaternion.copy(sim.quat)
+    group.current.quaternion.copy(sim.quat); group.current.visible = !sim.hide
     const k = plume.uniforms.k, o = omsPlume.uniforms.k, sci = sim.autopilot ? sim.warp * 1.2 : sim.boost ? sim.throttle * 1.3 : 0
     k.value += (sci - k.value) * Math.min(1, dt * 4)
     o.value += ((sim.autopilot && !sim.warp ? 0.8 : sci > 0.05 ? 0 : sim.throttle) - o.value) * Math.min(1, dt * 6)
@@ -186,12 +187,12 @@ export function Shuttle() {
     const phase = 0.5 - 0.5 * d.normalize().dot(p.clone().normalize())
     shine.current.position.copy(d).multiplyScalar(-4)
     shine.current.color.set(SHINE[sim.nearest] ?? '#9a948c')
-    shine.current.intensity = sim.nearest === 'sun' || sim.nearest === 'belt' ? 0 : 2.6 * phase * phase * Math.min(1, (R / far) ** 2 * 1.2)
+    shine.current.intensity = sim.nearest === 'sun' || sim.nearest === 'belt' ? 0 : 3.4 * phase * phase * Math.min(1, (R / far) ** 2 * 1.2)
     target.updateMatrixWorld()
   })
   return (
     <>
-      <directionalLight ref={sunLight} target={target} intensity={3.1} color="#fff4e6" castShadow={high}
+      <directionalLight ref={sunLight} target={target} intensity={5.6} color="#fff8f0" castShadow={high}
         shadow-mapSize={ultra ? [4096, 4096] : [2048, 2048]} shadow-bias={-0.0003} shadow-normalBias={0.0012} shadow-radius={2}
         shadow-camera-left={-0.62} shadow-camera-right={0.62} shadow-camera-top={0.62} shadow-camera-bottom={-0.62} shadow-camera-near={1} shadow-camera-far={7} />
       <directionalLight ref={shine} target={target} color="#9cc4ff" />

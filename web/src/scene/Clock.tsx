@@ -38,11 +38,13 @@ export function Clock() {
     const dt = Math.min(raw, 0.1), t = real()
     sim.ms += dt * 1000 * sim.rate
     update()
+    // Stay beside the body you are near, even when the date jumps.
+    if (sim.docked && !sim.autopilot) sim.pos.add(v.copy(sim.bodies.get(sim.nearest)!).sub(sim.prev.get(sim.nearest)!))
     let best = 'sun', d = Infinity, dist = 0
     for (const id of ['sun', ...ALL.map((b) => b.id), ...(t ? [] : ['belt'])]) {
       const R = radius(id, t), k = sim.pos.distanceTo(sim.bodies.get(id)!) - R, w = k / (id === 'belt' ? 60 : id === 'sun' && !t ? SUN_RADIUS * 0.6 : R); if (w < d) { d = w; best = id; dist = k }
     }
-    if (best !== 'belt' && d < 12 && !sim.autopilot) sim.pos.add(v.copy(sim.bodies.get(best)!).sub(sim.prev.get(best)!))
+    sim.docked = best !== 'belt' && d < 12
     sim.nearestDist = dist
     if (best !== sim.nearest) { sim.nearest = best; useStore.getState().set({ nearest: best }) }
   }, -10)

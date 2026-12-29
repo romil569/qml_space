@@ -6,3 +6,4 @@ outputs/kaggle_data/
 outputs/tle_data/
 web/node_modules/
 web/dist/
+.venv-app/

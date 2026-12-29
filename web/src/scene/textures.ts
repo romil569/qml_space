@@ -3,12 +3,12 @@ import * as THREE from 'three'
 import { useStore } from '../store'
 
 const cache = new Map<string, Promise<THREE.Texture>>()
-export function loadTexture(name: string, level: 'high' | 'low', data = false) {
+export function loadTexture(name: string, level: 'ultra' | 'high' | 'low', data = false) {
   const key = `${level}/${name}`
   if (!cache.has(key)) cache.set(key, new THREE.TextureLoader().loadAsync(`/textures/${key}.webp`).then((t) => {
     t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace
     t.wrapS = THREE.RepeatWrapping
-    t.anisotropy = level === 'high' ? 8 : 2
+    t.anisotropy = level === 'low' ? 2 : level === 'high' ? 8 : 16
     return t
   }))
   return cache.get(key)!
@@ -17,15 +17,17 @@ export function loadTexture(name: string, level: 'high' | 'low', data = false) {
 export const blank = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)
 blank.needsUpdate = true
 
-/** Shows the small map at once, then swaps in the large one when the viewer is close enough. */
+/** Maps that also come in an 8K version, used only on Ultra. */
+const ULTRA = new Set(['earth_day', 'earth_clouds', 'earth_night', 'mercury', 'mars', 'moon', 'moon_normal', 'jupiter', 'milkyway'])
+/** Shows the small map at once, then swaps in larger ones as they arrive, once the viewer is close enough. */
 export function useTexture(name: string | undefined, near = true, data = false) {
   const quality = useStore((s) => s.quality)
   const [tex, setTex] = useState<THREE.Texture>(blank)
   useEffect(() => {
     if (!name) return
-    let live = true, high = false
-    loadTexture(name, 'low', data).then((t) => live && !high && setTex(t))
-    if (near && quality === 'high') loadTexture(name, 'high', data).then((t) => { high = true; if (live) setTex(t) })
+    let live = true, best = -1
+    const levels = (['low', 'high', 'ultra'] as const).slice(0, !near || quality === 'low' ? 1 : quality === 'ultra' && ULTRA.has(name) ? 3 : 2)
+    void (async () => { for (const [i, l] of levels.entries()) { try { const t = await loadTexture(name, l, data); if (live && i > best) { best = i; setTex(t) } } catch { /* keep the smaller map */ } if (!live) return } })()
     return () => { live = false }
   }, [name, near, quality, data])
   return tex

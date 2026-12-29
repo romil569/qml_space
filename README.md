@@ -2,6 +2,37 @@
 
 An advanced quantum machine learning system for detecting satellite collision risks using real orbital mechanics, variational quantum circuits, and quantum kernel methods.
 
+## Space app
+
+Fly the solar system in 3D and compare the models on real ESA close approaches. The results come from
+the frozen Phase 2 models. The quantum model is experimental and does not beat the simple rule.
+
+### Windows, ready-to-run package
+
+1. Install Python 3.13 from https://www.python.org/downloads/.
+2. Unzip the package and double-click `start-windows.bat`. The first start needs internet for about a minute.
+3. Your browser opens at http://127.0.0.1:8000. Close the black window to stop the app.
+
+Under **Display**, pick Low, High or Ultra. If the 3D view is slow, choose Low, or open
+http://127.0.0.1:8000/?mode=2d for the simple 2D version.
+
+### From the source code
+
+Needs Python 3.13 and Node 22 or later.
+
+```bash
+pip install -r requirements-app.txt
+cd web && npm ci && npm run build && cd ..
+python -m api
+```
+
+### What is real
+
+Planet, Moon and Galilean moon positions, rotation, star positions and lunar relief are real. Cinematic scale compresses
+sizes and distances. True scale does not. Other moon positions, close-approach orbit animations, warp and
+the large engine flames are illustrative. All image and data credits are on the Credits page. NASA and ESA did not
+make, review or endorse this project.
+
 ## Features
 
 - **Real Orbital Physics**: Keplerian elements, J2 perturbations, atmospheric drag, solar radiation pressure

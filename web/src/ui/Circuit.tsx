@@ -28,7 +28,7 @@ function Body({ d }: { d: C }) {
   return <>
     <div className="scroll circuit">
       <svg viewBox={`0 0 ${W} ${H}`} style={{ minWidth: W * 0.86 }} role="group" aria-label="Quantum circuit diagram">
-        <text x={L + 4} y={16} className="cap">Load the data</text>{Array.from({ length: d.layers }, (_, l) => <text key={l} x={x0(l) + 4} y={16} className="cap">Layer {l + 1}</text>)}<text x={W - 88} y={16} className="cap">Measure</text>
+        <text x={L + 4} y={16} className="cap">Data in</text>{Array.from({ length: d.layers }, (_, l) => <text key={l} x={x0(l) + 4} y={16} className="cap">Layer {l + 1}</text>)}<text x={W - 88} y={16} className="cap">Measure</text>
         {d.features.map((f, q) => {
           const ends = [L + enc, ...Array.from({ length: d.layers }, (_, l) => x0(l + 1))]
           return (

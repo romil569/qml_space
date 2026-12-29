@@ -20,6 +20,9 @@ export function cancelAutopilot() {
   useStore.getState().set({ target: null })
 }
 
+/** Skips to the end of the current trip. Used by the automatic tests. */
+export const finish = () => { trip?.progress(1) }
+
 /** Fly a curved path to a body, easing in and out, and stop on its sunlit side. */
 export function flyTo(id: string) {
   cancelAutopilot()
@@ -125,11 +128,12 @@ export function Flight() {
     frame.origin.copy(sim.pos); frame.K = s.scale === 'true' ? 8135 : 1; frame.near = s.scale === 'true' ? 2500 : 12000
     vel.bank += ((sim.autopilot ? 0 : vel.yaw) - vel.bank) * (1 - Math.exp(-dt * 3))
     const C = cam.current
+    if (sim.hide) { camera.position.set(0, 0, 0); camera.quaternion.copy(sim.quat); frame.cam.set(0, 0, 0); const c = camera as THREE.PerspectiveCamera; c.fov = sim.fov; c.updateProjectionMatrix(); return }
     if (s.view === 'cockpit') {
       // Look around from the commander's seat with the right mouse button. The view drifts back when you fly.
       if (!sim.input.orbiting && (sim.throttle > 0 || sim.autopilot)) { const k = Math.exp(-dt * 1.2); orbit.yaw *= k; orbit.pitch *= k }
       camera.position.set(0, 0, 0)
-      camera.quaternion.copy(sim.quat).multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, -0.16 - orbit.pitch)).multiply(q.setFromAxisAngle(Z, vel.bank * 0.03)); C.init = false
+      camera.quaternion.copy(sim.quat).multiply(q.setFromAxisAngle(Y, orbit.yaw)).multiply(q.setFromAxisAngle(X, -0.23 - orbit.pitch)).multiply(q.setFromAxisAngle(Z, vel.bank * 0.03)); C.init = false
     } else {
       const stretch = 1 + sim.warp * 0.3 + (sim.boost ? 0.12 * sim.throttle : 0)
       if (sim.speed > 3 && !sim.input.orbiting) { const k = Math.exp(-dt * 0.8); orbit.yaw *= k; orbit.pitch *= k }
