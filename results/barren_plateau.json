@@ -1,0 +1,102 @@
+[
+ {
+  "qubits": 2,
+  "layers": 1,
+  "grad_variance": 0.34000289388504623
+ },
+ {
+  "qubits": 2,
+  "layers": 2,
+  "grad_variance": 0.16691249094581842
+ },
+ {
+  "qubits": 2,
+  "layers": 3,
+  "grad_variance": 0.18393162177947042
+ },
+ {
+  "qubits": 2,
+  "layers": 5,
+  "grad_variance": 0.07625561925580387
+ },
+ {
+  "qubits": 2,
+  "layers": 10,
+  "grad_variance": 0.11854816153905634
+ },
+ {
+  "qubits": 4,
+  "layers": 1,
+  "grad_variance": 1.3724886957010967e-33
+ },
+ {
+  "qubits": 4,
+  "layers": 2,
+  "grad_variance": 0.023564005560554702
+ },
+ {
+  "qubits": 4,
+  "layers": 3,
+  "grad_variance": 0.024911748092447342
+ },
+ {
+  "qubits": 4,
+  "layers": 5,
+  "grad_variance": 0.02584207243787064
+ },
+ {
+  "qubits": 4,
+  "layers": 10,
+  "grad_variance": 0.0209678797193893
+ },
+ {
+  "qubits": 6,
+  "layers": 1,
+  "grad_variance": 3.6325177597608935e-34
+ },
+ {
+  "qubits": 6,
+  "layers": 2,
+  "grad_variance": 0.00583550114151125
+ },
+ {
+  "qubits": 6,
+  "layers": 3,
+  "grad_variance": 0.01164061937238779
+ },
+ {
+  "qubits": 6,
+  "layers": 5,
+  "grad_variance": 0.005004119622359025
+ },
+ {
+  "qubits": 6,
+  "layers": 10,
+  "grad_variance": 0.006213097584752591
+ },
+ {
+  "qubits": 8,
+  "layers": 1,
+  "grad_variance": 3.1829938145936233e-34
+ },
+ {
+  "qubits": 8,
+  "layers": 2,
+  "grad_variance": 0.001314300660539761
+ },
+ {
+  "qubits": 8,
+  "layers": 3,
+  "grad_variance": 0.0010497677408093308
+ },
+ {
+  "qubits": 8,
+  "layers": 5,
+  "grad_variance": 0.0015127120294531416
+ },
+ {
+  "qubits": 8,
+  "layers": 10,
+  "grad_variance": 0.0013162543288138316
+ }
+]
