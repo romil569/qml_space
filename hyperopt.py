@@ -8,7 +8,7 @@ import numpy as np
 import logging
 from quantum_model import QuantumClassifier
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import average_precision_score
 import json
 import time
 from config import HYPERPARAMS_FILE
@@ -22,7 +22,7 @@ class QuantumHyperOptimizer:
         self.n_trials = n_trials
         self.timeout = timeout
         self.best_params = None
-        self.best_accuracy = 0
+        self.best_score = 0
         self.study = None
 
     def objective(self, trial, X_train, y_train, X_val, y_val):
@@ -35,7 +35,7 @@ class QuantumHyperOptimizer:
         X_val, y_val: validation data
 
         Returns:
-        validation accuracy
+        validation PR-AUC (plain accuracy would reward always answering "safe")
         """
         # Suggest hyperparameters
         n_qubits = trial.suggest_int('n_qubits', 2, 8)
@@ -53,15 +53,14 @@ class QuantumHyperOptimizer:
                                           n_epochs=n_epochs)
 
             # Evaluate on validation set
-            predictions, _, _ = classifier.predict_batch(X_val)
-            accuracy = accuracy_score(y_val, predictions)
+            score = average_precision_score(y_val, classifier.predict_proba(X_val))
 
             # Log progress
-            logger.info(f"Trial {trial.number}: Accuracy = {accuracy:.4f}, "
+            logger.info(f"Trial {trial.number}: PR-AUC = {score:.4f}, "
                        f"n_qubits={n_qubits}, n_layers={n_layers}, "
                        f"lr={learning_rate:.6f}, epochs={n_epochs}")
 
-            return accuracy
+            return score
 
         except Exception as e:
             logger.warning(f"Trial {trial.number} failed: {str(e)}")
@@ -98,10 +97,10 @@ class QuantumHyperOptimizer:
 
         # Get best parameters
         self.best_params = self.study.best_params
-        self.best_accuracy = self.study.best_value
+        self.best_score = self.study.best_value
 
         logger.info(f"Optimization completed in {optimization_time:.2f}s")
-        logger.info(f"Best accuracy: {self.best_accuracy:.4f}")
+        logger.info(f"Best validation PR-AUC: {self.best_score:.4f}")
         logger.info(f"Best parameters: {self.best_params}")
 
         # Train final model with best parameters
@@ -118,12 +117,12 @@ class QuantumHyperOptimizer:
 
         # Evaluate on validation set
         predictions, _, quantum_info = best_classifier.predict_batch(X_val)
-        final_accuracy = accuracy_score(y_val, predictions)
+        final_score = average_precision_score(y_val, best_classifier.predict_proba(X_val))
 
         results = {
             'best_params': self.best_params,
-            'best_accuracy': self.best_accuracy,
-            'final_accuracy': final_accuracy,
+            'best_pr_auc': self.best_score,
+            'final_pr_auc': final_score,
             'optimization_time': optimization_time,
             'n_trials': len(self.study.trials),
             'training_curves': loss_history,
@@ -178,7 +177,7 @@ class QuantumHyperOptimizer:
             values = [t.value for t in self.study.trials if t.value is not None]
             plt.plot(trials, values, 'o-')
             plt.xlabel('Trial')
-            plt.ylabel('Accuracy')
+            plt.ylabel('PR-AUC')
             plt.title('Optimization History')
 
             # Parameter importance

@@ -30,6 +30,7 @@ N_LAYERS = 3
 LEARNING_RATE = 0.01
 N_EPOCHS = 100
 BATCH_SIZE = 32
+HYPEROPT_TRIALS = int(os.environ.get('QML_HYPEROPT_TRIALS', 20))
 
 # Classical models
 CLASSICAL_MODELS = ['svm', 'rf', 'lr', 'mlp']

@@ -68,7 +68,8 @@ class QuantumSatelliteDetector:
         scaler (StandardScaler): Feature scaler
     """
 
-    def __init__(self, use_real_data=False, tle_category='active', kaggle_csv=None, csv_format='auto', world_map=False):
+    def __init__(self, use_real_data=False, tle_category='active', kaggle_csv=None, csv_format='auto', world_map=False,
+                 legacy_noise_labels=False):
         """
         Initialize the Quantum Satellite Collision Detector.
 
@@ -87,12 +88,12 @@ class QuantumSatelliteDetector:
         self.data_source = self._determine_data_source()
 
         # Initialize core components
-        self.physics = OrbitalMechanics()
+        self.physics = OrbitalMechanics(legacy_noise_labels=legacy_noise_labels)
         self.quantum_classifier = QuantumClassifier()
         self.quantum_svm = QuantumSVM()
         self.classical_baselines = ClassicalBaselines()
         self.visualizer = SatelliteVisualizer(world_map=self.world_map)
-        self.hyper_optimizer = QuantumHyperOptimizer(n_trials=20, timeout=1800)  # 20 trials, 30min timeout
+        self.hyper_optimizer = QuantumHyperOptimizer(n_trials=HYPEROPT_TRIALS, timeout=1800)  # 20 trials, 30min timeout
 
         # Data storage
         self.positions_3d = None
@@ -153,18 +154,25 @@ class QuantumSatelliteDetector:
         """Prepare data for training and testing"""
         logger.info("Preparing data for ML models")
 
-        # Scale features
-        X_scaled = self.scaler.fit_transform(self.positions_2d)
-        y = self.labels
+        y = np.asarray(self.labels)
+        if len(np.unique(y)) < 2:
+            raise ValidationError(
+                "This data has no collision-risk points, so there is nothing to learn. "
+                "Use the ESA pipeline (see README) for real events, or --legacy-noise-labels "
+                "to rerun the original demo.")
 
-        # Split data
-        X_train, X_test, y_train, y_test = train_test_split(
-            X_scaled, y, test_size=test_size, random_state=42, stratify=y
-        )
+        X_dev, X_test, y_dev, y_test = train_test_split(
+            self.positions_2d, y, test_size=test_size, random_state=42, stratify=y)
+        X_train, X_val, y_train, y_val = train_test_split(
+            X_dev, y_dev, test_size=0.2, random_state=42, stratify=y_dev)
 
-        logger.info(f"Training set: {len(X_train)} samples, Test set: {len(X_test)} samples")
+        # Fit scaling on training data only
+        X_train = self.scaler.fit_transform(X_train)
+        X_val, X_test = self.scaler.transform(X_val), self.scaler.transform(X_test)
 
-        return X_train, X_test, y_train, y_test
+        logger.info(f"Train: {len(X_train)}, validation: {len(X_val)}, test: {len(X_test)} samples")
+
+        return X_train, X_val, X_test, y_train, y_val, y_test
 
     def optimize_hyperparameters(self, X_train, y_train):
         """Run hyperparameter optimization for quantum models"""
@@ -185,12 +193,12 @@ class QuantumSatelliteDetector:
         # Save optimization results
         self.hyper_optimizer.save_results(opt_results)
 
-        logger.info(f"Hyperparameter optimization completed. Best accuracy: {opt_results['best_accuracy']:.4f}")
+        logger.info(f"Hyperparameter optimization completed. Best validation PR-AUC: {opt_results['best_pr_auc']:.4f}")
 
         return opt_results
 
-    def train_quantum_models(self, X_train, y_train):
-        """Train quantum models"""
+    def train_quantum_models(self, X_train, y_train, X_val, y_val):
+        """Train quantum models, scoring them on validation data"""
         logger.info("Training quantum models")
 
         results = {}
@@ -201,8 +209,8 @@ class QuantumSatelliteDetector:
         train_time = time.time() - start_time
 
         # Evaluate
-        predictions, confidences, quantum_info = self.quantum_classifier.predict_batch(X_train)
-        accuracy = np.mean(predictions == y_train)
+        self.quantum_classifier.tune_threshold(X_val, y_val)
+        accuracy = self.quantum_classifier.evaluate(X_val, y_val)['accuracy']
 
         results['classifier'] = {
             'accuracy': accuracy,
@@ -214,15 +222,15 @@ class QuantumSatelliteDetector:
         # Train Quantum SVM
         start_time = time.time()
         qsvm_train_time = self.quantum_svm.train(X_train, y_train)
-        qsvm_accuracy = self.quantum_svm.evaluate(X_train, y_train, X_train)
+        qsvm_accuracy = self.quantum_svm.evaluate(X_val, y_val, X_train)
 
         results['qsvm'] = {
             'accuracy': qsvm_accuracy,
             'train_time': qsvm_train_time
         }
 
-        logger.info(f"Quantum Classifier - Accuracy: {accuracy:.3f}, Train Time: {train_time:.2f}s")
-        logger.info(f"Quantum SVM - Accuracy: {qsvm_accuracy:.3f}, Train Time: {qsvm_train_time:.2f}s")
+        logger.info(f"Quantum Classifier - Validation accuracy: {accuracy:.3f}, Train Time: {train_time:.2f}s")
+        logger.info(f"Quantum SVM - Validation accuracy: {qsvm_accuracy:.3f}, Train Time: {qsvm_train_time:.2f}s")
 
         return results
 
@@ -251,6 +259,9 @@ class QuantumSatelliteDetector:
             'recall': eval_results['recall'],
             'f1_score': eval_results['f1_score'],
             'confusion_matrix': eval_results['confusion_matrix'],
+            'rmse': eval_results['rmse'],
+            'mae': eval_results['mae'],
+            'optimal_threshold': eval_results['optimal_threshold'],
             'y_test': y_test
         }
 
@@ -409,7 +420,8 @@ class QuantumSatelliteDetector:
 
         logger.info(f"Results saved to {HYPERPARAMS_FILE}")
 
-    def print_summary(self, quantum_results, classical_results, inference_results, opt_results=None, viz_dir=None):
+    def print_summary(self, quantum_results, classical_results, inference_results, opt_results=None, viz_dir=None,
+                      final_viz_path=None):
         """Print comprehensive terminal summary with detailed metrics"""
         print("\n" + "="*90)
         print("QUANTUM SATELLITE COLLISION DETECTOR - COMPREHENSIVE RESULTS SUMMARY")
@@ -437,7 +449,7 @@ class QuantumSatelliteDetector:
             print("\n🎯 HYPERPARAMETER OPTIMIZATION:")
             print(f"   • Trials completed: {opt_results.get('n_trials', 'N/A')}")
             print(f"   • Optimization time: {opt_results.get('optimization_time', 0):.1f}s")
-            print(f"   • Best accuracy: {opt_results.get('best_accuracy', 0):.4f}")
+            print(f"   • Best validation PR-AUC: {opt_results.get('best_pr_auc', 0):.4f}")
             best_params = opt_results.get('best_params', {})
             if best_params:
                 print(f"   • Optimal config: {best_params['n_qubits']} qubits, {best_params['n_layers']} layers")
@@ -452,8 +464,8 @@ class QuantumSatelliteDetector:
         qc_time = qc.get('train_time', 0)
         qc_info = qc.get('model_info', {})
 
-        print(".4f")
-        print(".2f")
+        print(f"   • Classifier validation accuracy: {qc_acc:.4f}")
+        print(f"   • Classifier training time: {qc_time:.2f}s")
         print(f"   • Circuit depth: {qc_info.get('circuit_depth', 'N/A')}")
         print(f"   • Parameters: {qc_info.get('n_parameters', 'N/A'):,}")
         print(f"   • Final loss: {qc.get('loss_history', [])[-1] if qc.get('loss_history') else 'N/A':.6f}")
@@ -461,8 +473,8 @@ class QuantumSatelliteDetector:
         if qsvm:
             qsvm_acc = qsvm.get('accuracy', 0)
             qsvm_time = qsvm.get('train_time', 0)
-            print(".4f")
-            print(".2f")
+            print(f"   • Quantum SVM validation accuracy: {qsvm_acc:.4f}")
+            print(f"   • Quantum SVM training time: {qsvm_time:.2f}s")
 
         # Classical results with detailed metrics
         print("\n🤖 CLASSICAL BASELINES:")
@@ -478,51 +490,26 @@ class QuantumSatelliteDetector:
         improvement_pct = (improvement / best_classical_acc * 100) if best_classical_acc > 0 else 0
 
         print("\n⚡ PERFORMANCE COMPARISON:")
-        print(".4f")
-        print(".4f")
-        print(".4f")
-        if improvement > 0:
-            print(".1f")
-        elif improvement < 0:
-            print(".1f")
-        else:
-            print("   • Quantum and classical performance equal")
+        print(f"   • Quantum test accuracy: {quantum_acc:.4f}")
+        print(f"   • Best classical ({best_classical_name}) test accuracy: {best_classical_acc:.4f}")
+        print(f"   • Difference: {improvement:+.4f} ({improvement_pct:+.1f}%)")
 
-        # Inference speed comparison
-        print("\n⏱️  INFERENCE PERFORMANCE:")
-        quantum_confidences = inference_results['quantum']['confidences']
-        avg_quantum_confidence = np.mean(quantum_confidences) if len(quantum_confidences) > 0 else 0
+        confidences = inference_results['quantum']['confidences']
+        print(f"   • Mean quantum confidence: {np.mean(confidences):.4f}")
 
-        print(".4f")
-        print(".3f")
-
-        # Memory and computational efficiency
-        print("\n💾 COMPUTATIONAL EFFICIENCY:")
-        total_classical_time = sum(r.get('train_time', 0) for r in classical_results.values())
-        quantum_time = qc.get('train_time', 0)
-
-        print(".2f")
-        print(".2f")
-        if total_classical_time > 0:
-            speedup = total_classical_time / quantum_time if quantum_time > 0 else float('inf')
-            print(".1f")
-
-        # Model complexity comparison
-        print("\n🏗️  MODEL COMPLEXITY:")
-        print(f"   • Quantum parameters: {qc_info.get('n_parameters', 'N/A'):,}")
-        classical_params = sum(len(r.get('model', {}).get_params()) for r in classical_results.values())
-        print(f"   • Classical parameters: {classical_params:,}")
-        print(f"   • Quantum advantage: {classical_params / max(qc_info.get('n_parameters', 1), 1):.1f}x fewer parameters")
+        print("\n💾 TRAINING TIME:")
+        print(f"   • Quantum: {qc.get('train_time', 0):.2f}s")
+        print(f"   • All classical: {sum(m.get('train_time', 0) for m in classical_results.values()):.2f}s")
 
         # Model evaluation results
         print("\nMODEL EVALUATION RESULTS:")
         print(f"SMOTE oversampling applied to balance classes")
         if 'optimal_threshold' in inference_results['quantum']:
-            print(f"Optimal threshold (Youden's J): {inference_results['quantum']['optimal_threshold']:.3f}")
+            print(f"Threshold chosen on validation data: {inference_results['quantum']['optimal_threshold']:.3f}")
         print(f"ACCURACY: {inference_results['quantum']['accuracy']:.1%}")
-        print(f"PRECISION (RISK): {inference_results['quantum']['precision']:.1f}")
-        print(f"RECALL (RISK): {inference_results['quantum']['recall']:.1f}")
-        print(f"F1-SCORE (RISK): {inference_results['quantum']['f1_score']:.1f}")
+        print(f"PRECISION (RISK): {inference_results['quantum']['precision']:.3f}")
+        print(f"RECALL (RISK): {inference_results['quantum']['recall']:.3f}")
+        print(f"F1-SCORE (RISK): {inference_results['quantum']['f1_score']:.3f}")
         if 'rmse' in inference_results['quantum']:
             print(f"RMSE: {inference_results['quantum']['rmse']:.4f}")
         if 'mae' in inference_results['quantum']:
@@ -580,7 +567,6 @@ class QuantumSatelliteDetector:
         print(f"   • Total satellites loaded: {n_satellites}")
         print(f"   • Total debris generated: {len(self.debris_positions) if self.debris_positions is not None else 0}")
         print(f"   • Total collision risk points: {n_risks}")
-        print(".4f")
         print("   • 3D orbit visualization: Shows satellites (green/blue), debris (black), collision risks (red)")
         print("   • 2D projection: XY plane satellite paths from CSV with risk highlighting")
         print("   • Heatmap: Collision risk density across orbital space")
@@ -588,19 +574,15 @@ class QuantumSatelliteDetector:
         print(f"   • Final visualization saved: {final_viz_path}")
 
         # Final assessment
-        print("\n🎉 FINAL ASSESSMENT:")
+        print("\nFINAL ASSESSMENT:")
         if quantum_acc > best_classical_acc:
-            print("   • SUCCESS: Quantum model outperforms classical baselines!")
-            print("   • Ready for quantum advantage demonstration")
-        elif abs(quantum_acc - best_classical_acc) < 0.05:  # Within 5%
-            print("   • TIE: Quantum and classical performance comparable")
-            print("   • Further optimization may reveal quantum advantage")
+            print("   • Quantum model scored higher on this single split")
+        elif quantum_acc == best_classical_acc:
+            print("   • Quantum and classical models tied on this split")
         else:
-            print("   • Classical models currently outperform quantum")
-            print("   • Consider circuit optimization or parameter tuning")
-
-        print("\n" + "="*90)
-        print("SYSTEM READY FOR PUBLICATION AND DEPLOYMENT!")
+            print("   • Classical models outperform the quantum model")
+        if self.physics.legacy_noise_labels:
+            print("   • These labels are random noise, so no score here reflects collision prediction")
         print("="*90)
 
     def run_complete_pipeline(self):
@@ -636,7 +618,7 @@ class QuantumSatelliteDetector:
                 raise ValidationError("Data validation failed")
 
             # 2. Prepare data
-            X_train, X_test, y_train, y_test = self.prepare_data()
+            X_train, X_val, X_test, y_train, y_val, y_test = self.prepare_data()
 
             # 3. Hyperparameter optimization
             opt_results = safe_execute(
@@ -646,7 +628,7 @@ class QuantumSatelliteDetector:
 
             # 4. Train quantum models
             quantum_results = safe_execute(
-                self.train_quantum_models, X_train, y_train,
+                self.train_quantum_models, X_train, y_train, X_val, y_val,
                 error_msg="Quantum model training failed"
             )
 
@@ -681,6 +663,7 @@ class QuantumSatelliteDetector:
             final_viz_path = safe_execute(
                 self.visualizer.create_final_visualization,
                 self.positions_3d, self.labels, self.debris_positions, self.kaggle_csv,
+                metrics=inference_results['quantum'],
                 error_msg="Final visualization creation failed"
             )
             logger.info(f"Visualization saved: {final_viz_path}")
@@ -692,7 +675,7 @@ class QuantumSatelliteDetector:
             )
 
             # 9. Print summary
-            self.print_summary(quantum_results, classical_results, inference_results, opt_results, viz_dir if self.data_source == 'kaggle_csv' else None)
+            self.print_summary(quantum_results, classical_results, inference_results, opt_results, viz_dir, final_viz_path)
 
             logger.info("Pipeline completed successfully")
 
@@ -721,13 +704,14 @@ class QuantumSatelliteDetector:
             self.generate_orbit_data()
 
             # 2. Prepare data
-            X_train, X_test, y_train, y_test = self.prepare_data()
+            X_train, X_val, X_test, y_train, y_val, y_test = self.prepare_data()
 
             # 3. Train quantum models with fewer epochs
-            self.quantum_classifier.n_layers = 2  # Reduce complexity
+            self.quantum_classifier = QuantumClassifier(n_layers=2)  # Reduce complexity
             loss_history = self.quantum_classifier.train(X_train, y_train, n_epochs=quick_config['n_epochs'])
 
             # 4. Evaluate model on test set
+            self.quantum_classifier.tune_threshold(X_val, y_val)
             eval_results = self.quantum_classifier.evaluate(X_test, y_test)
 
             # 5. Create quick visualizations
@@ -735,17 +719,18 @@ class QuantumSatelliteDetector:
 
             # 6. Create final comprehensive visualization
             final_viz_path = self.visualizer.create_final_visualization(
-                self.positions_3d, self.labels, self.debris_positions, self.kaggle_csv
+                self.positions_3d, self.labels, self.debris_positions, self.kaggle_csv,
+                metrics=eval_results
             )
             logger.info(f"Visualization saved: {final_viz_path}")
 
             print("\nMODEL EVALUATION RESULTS:")
             print(f"SMOTE oversampling applied to balance classes")
-            print(f"Optimal threshold (Youden's J): {eval_results['optimal_threshold']:.3f}")
+            print(f"Threshold chosen on validation data: {eval_results['optimal_threshold']:.3f}")
             print(f"ACCURACY: {eval_results['accuracy']:.1%}")
-            print(f"PRECISION (RISK): {eval_results['precision']:.1f}")
-            print(f"RECALL (RISK): {eval_results['recall']:.1f}")
-            print(f"F1-SCORE (RISK): {eval_results['f1_score']:.1f}")
+            print(f"PRECISION (RISK): {eval_results['precision']:.3f}")
+            print(f"RECALL (RISK): {eval_results['recall']:.3f}")
+            print(f"F1-SCORE (RISK): {eval_results['f1_score']:.3f}")
             print("CONFUSION MATRIX:")
             print(eval_results['confusion_matrix'])
 
@@ -788,6 +773,8 @@ def main():
     parser.add_argument('--csv-format', default='auto', choices=['auto', 'orbital', 'cartesian', 'mixed'],
                        help='Format of Kaggle CSV data')
     parser.add_argument('--world-map', action='store_true', help='Include world map background in visualizations')
+    parser.add_argument('--legacy-noise-labels', action='store_true',
+                       help='Reproduce the original demo labels, which are random GPS noise')
     args = parser.parse_args()
 
     # Validate CSV path if provided
@@ -803,7 +790,8 @@ def main():
         tle_category=args.tle_category,
         kaggle_csv=args.kaggle_csv,
         csv_format=args.csv_format,
-        world_map=args.world_map
+        world_map=args.world_map,
+        legacy_noise_labels=args.legacy_noise_labels
     )
 
     # Run pipeline

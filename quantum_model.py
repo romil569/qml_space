@@ -44,6 +44,7 @@ class QuantumClassifier:
         self.dev = qml.device('default.qubit', wires=n_qubits)
         self.weights = None
         self.trained = False
+        self.threshold = 0.5
 
         # Initialize weights
         self._initialize_weights()
@@ -150,7 +151,7 @@ class QuantumClassifier:
 
         expval = self.quantum_circuit(features, self.weights)
         prob_risk = (1 - expval) / 2
-        prediction = 1 if prob_risk > 0.5 else 0
+        prediction = 1 if prob_risk >= self.threshold else 0
         confidence = max(prob_risk, 1 - prob_risk)
 
         # Get additional quantum information
@@ -256,7 +257,7 @@ class QuantumClassifier:
 
     def _train_step(self, batch_X, batch_y, learning_rate):
         """Single training step with gradient descent"""
-        grad_fn = qml.grad(self._loss_fn, argnum=1)
+        grad_fn = qml.grad(self._loss_fn, 1)
 
         for x, y in zip(batch_X, batch_y):
             grads = grad_fn(x, self.weights, y)
@@ -278,6 +279,7 @@ class QuantumClassifier:
             'weights': self.weights.tolist(),
             'n_qubits': self.n_qubits,
             'n_layers': self.n_layers,
+            'threshold': float(self.threshold),
             'circuit_depth': self.n_layers * 3,  # Approximate
             'n_parameters': len(self.weights)
         }
@@ -295,6 +297,8 @@ class QuantumClassifier:
         self.weights = np.array(data['weights'])
         self.n_qubits = data['n_qubits']
         self.n_layers = data['n_layers']
+        self.threshold = data.get('threshold', 0.5)
+        self.dev = qml.device('default.qubit', wires=self.n_qubits)
         self.trained = True
 
         logger.info(f"Weights loaded from {filepath}")
@@ -310,58 +314,33 @@ class QuantumClassifier:
             'trained': self.trained
         }
 
-    def evaluate(self, X_test, y_test):
-        """
-        Evaluate model performance on test set with optimal threshold tuning
-
-        Parameters:
-        X_test: test features
-        y_test: test labels
-
-        Returns:
-        dict with accuracy, precision, recall, f1_score, confusion_matrix, optimal_threshold
-        """
+    def predict_proba(self, X):
+        """Risk probability for each row of X."""
         if not self.trained:
             raise ValueError("Model not trained yet")
+        return np.array([(1 - float(self.quantum_circuit(x, self.weights))) / 2 for x in X])
 
-        logger.info("Evaluating quantum classifier on test set with threshold tuning")
-
-        # Get raw probabilities for threshold tuning
-        probabilities = []
-        for x in X_test:
-            expval = self.quantum_circuit(x, self.weights)
-            prob_risk = (1 - expval) / 2
-            probabilities.append(prob_risk)
-        probabilities = np.array(probabilities)
-
-        # Find optimal threshold using Youden's J statistic
-        thresholds = np.linspace(0.1, 0.9, 81)  # Test thresholds from 0.1 to 0.9
+    def tune_threshold(self, X_val, y_val):
+        """Choose the threshold maximizing Youden's J. Pass validation data, never test data."""
+        probabilities = self.predict_proba(X_val)
+        y_val = np.asarray(y_val)
+        if len(np.unique(y_val)) < 2:
+            logger.warning("Validation data has one class; keeping threshold %.3f", self.threshold)
+            return self.threshold
         best_j = -1
-        optimal_threshold = 0.5
+        for threshold in np.linspace(0.1, 0.9, 81):
+            pred = probabilities >= threshold
+            j = pred[y_val == 1].mean() - pred[y_val == 0].mean()
+            if j > best_j:
+                best_j, self.threshold = j, float(threshold)
+        logger.info(f"Validation threshold: {self.threshold:.3f} (Youden's J = {best_j:.3f})")
+        return self.threshold
 
-        for threshold in thresholds:
-            predictions_thresh = (probabilities >= threshold).astype(int)
-
-            # Calculate confusion matrix components
-            tn = np.sum((predictions_thresh == 0) & (y_test == 0))
-            tp = np.sum((predictions_thresh == 1) & (y_test == 1))
-            fn = np.sum((predictions_thresh == 0) & (y_test == 1))
-            fp = np.sum((predictions_thresh == 1) & (y_test == 0))
-
-            # Sensitivity (recall) and specificity
-            sensitivity = tp / (tp + fn) if (tp + fn) > 0 else 0
-            specificity = tn / (tn + fp) if (tn + fp) > 0 else 0
-
-            # Youden's J statistic
-            j_stat = sensitivity + specificity - 1
-
-            if j_stat > best_j:
-                best_j = j_stat
-                optimal_threshold = threshold
-
-        logger.info(f"Optimal threshold found: {optimal_threshold:.3f} (Youden's J = {best_j:.3f})")
-
-        # Use optimal threshold for final predictions
+    def evaluate(self, X_test, y_test):
+        """Score on held-out data with the threshold already chosen on validation data."""
+        logger.info("Evaluating quantum classifier")
+        probabilities = self.predict_proba(X_test)
+        optimal_threshold = self.threshold
         predictions = (probabilities >= optimal_threshold).astype(int)
         confidences = np.maximum(probabilities, 1 - probabilities)
 
@@ -370,7 +349,7 @@ class QuantumClassifier:
         precision = precision_score(y_test, predictions, zero_division=0)
         recall = recall_score(y_test, predictions, zero_division=0)
         f1 = f1_score(y_test, predictions, zero_division=0)
-        cm = confusion_matrix(y_test, predictions)
+        cm = confusion_matrix(y_test, predictions, labels=[0, 1])
 
         # Calculate RMSE and MAE on predicted probabilities vs true labels
         rmse = np.sqrt(mean_squared_error(y_test.astype(float), probabilities))
@@ -405,49 +384,21 @@ class QuantumSVM:
         self.svm = None
         self.trained = False
 
+    def _states(self, X):
+        """Encoded statevector for each row of X."""
+        @qml.qnode(self.dev)
+        def encode(x):
+            wires = range(min(len(x), self.n_qubits))
+            qml.AmplitudeEmbedding(x, wires=wires, pad_with=0, normalize=True)
+            for i, val in enumerate(x):
+                qml.PhaseShift(np.pi * val, wires=i % self.n_qubits)
+            return qml.state()
+        return np.array([encode(np.asarray(x, dtype=float)) for x in X])
+
     def quantum_kernel(self, X, Y):
-        """
-        Compute quantum kernel matrix with batched evaluation
-
-        Parameters:
-        X, Y: feature matrices
-
-        Returns:
-        kernel matrix
-        """
-        def kernel_entry(x, y):
-            @qml.qnode(self.dev)
-            def circuit():
-                # Encode x
-                qml.AmplitudeEmbedding(x, wires=range(min(len(x), self.n_qubits)), pad_with=0)
-                for i, val in enumerate(x):
-                    qml.PhaseShift(np.pi * val, wires=i % self.n_qubits)
-
-                # Encode y (conjugate)
-                qml.adjoint(qml.AmplitudeEmbedding(y, wires=range(min(len(y), self.n_qubits)), pad_with=0))
-                for i, val in enumerate(y):
-                    qml.PhaseShift(-np.pi * val, wires=i % self.n_qubits)
-
-                return qml.expval(qml.Projector([0]*self.n_qubits))
-            return circuit()
-
-        n_samples_X = len(X)
-        n_samples_Y = len(Y)
-        kernel_matrix = np.zeros((n_samples_X, n_samples_Y))
-
-        logger.info(f"Computing quantum kernel matrix ({n_samples_X}x{n_samples_Y})...")
-
-        # Batched computation for efficiency
-        batch_size = min(50, max(1, n_samples_X * n_samples_Y // 100))  # Adaptive batching
-
-        for i in range(n_samples_X):
-            for j in range(0, n_samples_Y, batch_size):
-                end_j = min(j + batch_size, n_samples_Y)
-                # Vectorized computation for batch
-                for jj in range(j, end_j):
-                    kernel_matrix[i, jj] = kernel_entry(X[i], Y[jj])
-
-        return kernel_matrix
+        """Fidelity kernel |<phi(x)|phi(y)>|^2, computed from exact statevectors."""
+        logger.info(f"Computing quantum kernel matrix ({len(X)}x{len(Y)})...")
+        return np.abs(self._states(X).conj() @ self._states(Y).T) ** 2
 
     def train(self, X_train, y_train):
         """Train QSVM"""
@@ -459,7 +410,7 @@ class QuantumSVM:
         K_train = self.quantum_kernel(X_train, X_train)
 
         # Train classical SVM with quantum kernel
-        self.svm = SVC(kernel='precomputed')
+        self.svm = SVC(kernel='precomputed', class_weight='balanced')
         self.svm.fit(K_train, y_train)
 
         self.trained = True

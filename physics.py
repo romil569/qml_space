@@ -15,7 +15,10 @@ logger = logging.getLogger(__name__)
 class OrbitalMechanics:
     """Real orbital mechanics simulator with perturbations"""
 
-    def __init__(self):
+    def __init__(self, legacy_noise_labels=False):
+        # legacy_noise_labels reproduces the original demo, which flagged random GPS
+        # noise in the orbit radius as "collision risk". It carries no real signal.
+        self.legacy_noise_labels = legacy_noise_labels
         self.earth_radius = EARTH_RADIUS
         self.mu = EARTH_MU
         self.j2 = EARTH_J2
@@ -198,7 +201,7 @@ class OrbitalMechanics:
 
     def _detect_collisions(self, positions):
         """
-        Detect collision risks using Euclidean distance and radial anomalies
+        Detect collision risks from inter-satellite distance
 
         Parameters:
         positions: (n_satellites, n_points, 3) array
@@ -216,12 +219,10 @@ class OrbitalMechanics:
                 collision_points = distances < COLLISION_THRESHOLD
                 labels[collision_points] = 1
 
-        # Add radial anomaly detection (simplified)
-        radii = np.linalg.norm(positions[0], axis=1)  # Use first satellite as reference
-        mean_radius = np.mean(radii)
-        std_radius = np.std(radii)
-        anomaly_points = np.abs(radii - mean_radius) > 2 * std_radius
-        labels[anomaly_points] = 1
+        if self.legacy_noise_labels:
+            radii = np.linalg.norm(positions[0], axis=1)
+            anomaly_points = np.abs(radii - np.mean(radii)) > 2 * np.std(radii)
+            labels[anomaly_points] = 1
 
         logger.info(f"Detected {np.sum(labels)} collision risk points out of {n_points}")
 

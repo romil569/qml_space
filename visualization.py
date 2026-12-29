@@ -134,7 +134,7 @@ class SatelliteVisualizer:
         for bar, prob in zip(bars, probabilities):
             height = bar.get_height()
             ax.text(bar.get_x() + bar.get_width()/2., height + 0.01,
-                   '.3f', ha='center', va='bottom')
+                   f'{height:.3f}', ha='center', va='bottom')
 
         plt.tight_layout()
         if save_path:
@@ -190,7 +190,7 @@ class SatelliteVisualizer:
             for bar in bars:
                 height = bar.get_height()
                 ax.text(bar.get_x() + bar.get_width()/2., height + max(height*0.02, 0.01),
-                       '.3f', ha='center', va='bottom', fontsize=10)
+                       f'{height:.3f}', ha='center', va='bottom', fontsize=10)
 
         plt.suptitle('Quantum vs Classical Machine Learning Comparison', fontsize=16, y=0.98)
         plt.tight_layout()
@@ -443,7 +443,7 @@ class SatelliteVisualizer:
         logger.info(f"All visualizations saved to {viz_dir}")
         return viz_dir
 
-    def create_final_visualization(self, positions_3d, labels, debris_positions, csv_path=None, save_path=None):
+    def create_final_visualization(self, positions_3d, labels, debris_positions, csv_path=None, save_path=None, metrics=None):
         """
         Create a comprehensive final visualization image
 
@@ -548,7 +548,7 @@ class SatelliteVisualizer:
         risk_percentage = (n_risks / n_samples * 100) if n_samples > 0 else 0
         n_debris = len(debris_positions) if debris_positions is not None else 0
 
-        stats_text = ".1f"".1f"".1f"f"""
+        stats_text = f"""
 Total Satellites: {n_satellites}
 Data Points: {n_samples:,}
 Collision Risks: {n_risks:,} ({risk_percentage:.1f}%)
@@ -565,16 +565,13 @@ Space Debris: {n_debris}
         # 5. Model Performance (bottom-right)
         ax_perf = fig.add_subplot(gs[1, 2])
 
-        # This will be updated with actual performance metrics when called
-        perf_text = """
-Model Performance:
-• Accuracy: TBD
-• Precision: TBD
-• Recall: TBD
-• F1-Score: TBD
-• RMSE: TBD
-• MAE: TBD
-"""
+        names = [('Accuracy', 'accuracy'), ('Precision', 'precision'), ('Recall', 'recall'),
+                 ('F1-Score', 'f1_score'), ('RMSE', 'rmse'), ('MAE', 'mae')]
+        if metrics:
+            lines = [f"• {label}: {metrics[key]:.3f}" for label, key in names if key in metrics]
+            perf_text = "Quantum model (test set):\n" + "\n".join(lines)
+        else:
+            perf_text = "No evaluation was run"
 
         ax_perf.text(0.1, 0.8, perf_text, fontsize=10, verticalalignment='top',
                     bbox=dict(boxstyle="round,pad=0.3", facecolor="lightgreen", alpha=0.5))

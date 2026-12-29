@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Quantum Satellite Collision Detector
 
 An advanced quantum machine learning system for detecting satellite collision risks using real orbital mechanics, variational quantum circuits, and quantum kernel methods.
@@ -22,12 +21,7 @@ pip install -r requirements.txt
 ```
 
 ### Requirements
-- Python 3.8+
-- PennyLane 0.38.0+
-- NumPy 1.21+
-- Matplotlib 3.5+
-- Scikit-learn 1.0+
-- Seaborn 0.11+
+Tested with Python 3.13 and the exact versions in `requirements.txt`.
 
 ## Usage
 
@@ -39,6 +33,25 @@ python main.py
 ### Quick Test Mode (smaller datasets)
 ```bash
 python main.py --quick
+```
+
+### Demo data
+
+The synthetic and sample CSV modes contain no real close approaches, so they now stop with
+an explanation. `--legacy-noise-labels` restores the first demo's labels, which are random
+GPS noise. Scores on them say nothing about collisions.
+
+### Real data (ESA)
+
+Download `Collision Avoidance Challenge - Dataset.zip` from
+https://zenodo.org/records/4463683 and extract the CSV files into `data/esa/`.
+
+Data credit: European Space Agency, Collision Avoidance Challenge dataset, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+### Tests
+```bash
+python -m pytest tests
 ```
 
 ## Project Structure
@@ -137,6 +150,3 @@ Quantum Satellite Collision Detection using Variational Quantum Circuits
 ## License
 
 This project is provided as-is for educational and research purposes.
-=======
-# qml_space
->>>>>>> 65ee1c2b6a3cb1b8b53a4d12b4468eb8e87f71b9
