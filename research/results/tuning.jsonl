@@ -6,3 +6,11 @@
 {"step": "V1 twin", "config": {"kind": "twin", "residual": true, "lr": 0.005, "decay": 0.001}, "f2": 0.3756967247918756, "std": 0.020179178074736417, "recall": 0.5757575757575757, "pr_auc": 0.2462019250166901}
 {"step": "V1 twin", "config": {"kind": "twin", "residual": true, "lr": 0.02, "decay": 0.0}, "f2": 0.39096160220699333, "std": 0.015527621956710277, "recall": 0.5858585858585859, "pr_auc": 0.2665189306245702}
 {"step": "V1 twin", "config": {"kind": "twin", "residual": true, "lr": 0.02, "decay": 0.001}, "f2": 0.4046415755013338, "std": 0.02315125062431148, "recall": 0.6262626262626262, "pr_auc": 0.2623650253362588}
+{"step": "V2", "config": {"kind": "quantum", "residual": true, "memory": 5, "lr": 0.02}, "f2": 0.4119693584730153, "std": 0.02457948346077026, "recall": 0.6616161616161617, "pr_auc": 0.2599743613069499}
+{"step": "V2", "config": {"kind": "quantum", "residual": true, "memory": 5, "lr": 0.05}, "f2": 0.3885645933014354, "std": 0.03353152241328553, "recall": 0.601010101010101, "pr_auc": 0.2548669607680771}
+{"step": "V2", "config": {"kind": "quantum", "residual": true, "memory": 10, "lr": 0.02}, "f2": 0.39703594899563543, "std": 0.011511803806448078, "recall": 0.6161616161616162, "pr_auc": 0.23617298218678937}
+{"step": "V2", "config": {"kind": "quantum", "residual": true, "memory": 10, "lr": 0.05}, "f2": 0.3919290636091611, "std": 0.0017069045505176811, "recall": 0.6010101010101009, "pr_auc": 0.2498872357943924}
+{"step": "V2 twin", "config": {"kind": "twin", "residual": true, "lr": 0.005, "decay": 0.001, "memory": 5}, "f2": 0.40340344775828646, "std": 0.01767651929184772, "recall": 0.6363636363636364, "pr_auc": 0.2524835174074351}
+{"step": "V2 twin", "config": {"kind": "twin", "residual": true, "lr": 0.02, "decay": 0.001, "memory": 5}, "f2": 0.3919649987065717, "std": 0.0137471873933919, "recall": 0.6161616161616162, "pr_auc": 0.26701902348972234}
+{"step": "V2 twin", "config": {"kind": "twin", "residual": true, "lr": 0.005, "decay": 0.001, "memory": 10}, "f2": 0.39767176038680657, "std": 0.011957126653317229, "recall": 0.6262626262626263, "pr_auc": 0.2489628404866281}
+{"step": "V2 twin", "config": {"kind": "twin", "residual": true, "lr": 0.02, "decay": 0.001, "memory": 10}, "f2": 0.4090357907575333, "std": 0.01423487748497003, "recall": 0.6363636363636364, "pr_auc": 0.2683500181395913}
