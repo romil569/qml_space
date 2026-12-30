@@ -190,12 +190,12 @@ def views(cfg, D, fit):
     return view
 
 
-def fit_member(cfg, D, fit, val, seed):
+def fit_member(cfg, D, fit, val, seed, make=Model):
     """Same loop as esa/improve.py: balanced batches, 300 steps at most, early stop on average precision."""
     torch.manual_seed(seed); rng = np.random.default_rng(seed)
     y = (D["r"] >= HIGH_RISK).astype(int); view = views(cfg, D, fit)
     Zf, Zv, yf, yv = view(fit), view(val), y[fit], y[val]
-    net = Model(cfg); opt = torch.optim.Adam(net.groups()); yt = torch.tensor(yf, **F64)
+    net = make(cfg); opt = torch.optim.Adam(net.groups()); yt = torch.tensor(yf, **F64)
     pos, neg = np.flatnonzero(yf), np.flatnonzero(yf == 0)
     best, keep, bad = -1, None, 0
     for step in range(300):
