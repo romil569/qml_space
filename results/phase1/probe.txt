@@ -1,0 +1,12 @@
+grad s 0.020603764057159423 grad norm 0.4616079630375605
+same angle, radius 1 vs 1.0001: 0.14101324383395936 0.14097031592076914
+flip sign x: 0.14101324383395936 0.04308362751681427
+kernel s/entry 0.0020627578099568686
+kernel diag [0.958 0.997 0.751 0.102 0.397 1.   ] max asym 0.903 min eig -0.4438
+CSV: positives 40 closest inter-sat m 49945 radius std m 10.0 labels==radius rule True
+synthetic seed 0 positives 0 closest km 1782
+synthetic seed 1 positives 0 closest km 5401
+synthetic seed 2 positives 0 closest km 652
+synthetic seed 3 positives 0 closest km 3105
+synthetic seed 4 positives 0 closest km 7952
+synthetic seed 5 positives 0 closest km 1887

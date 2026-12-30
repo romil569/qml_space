@@ -1,0 +1,93 @@
+JIT compilation test failed: The catalyst package is not installed.
+2026-12-29 17:48:52,430 - __main__ - INFO - Initializing Quantum Satellite Collision Detector
+2026-12-29 17:48:52,435 - __main__ - INFO - Running in quick test mode
+2026-12-29 17:48:52,435 - __main__ - INFO - Starting quick quantum satellite detection pipeline
+2026-12-29 17:48:52,435 - __main__ - INFO - Loading/generating orbital physics data from kaggle_csv source
+2026-12-29 17:48:52,435 - __main__ - INFO - Loading Kaggle dataset from: sample_satellite_data.csv
+2026-12-29 17:48:52,435 - __main__ - INFO - Using format: mixed
+2026-12-29 17:48:52,435 - physics - INFO - Generating orbits from Kaggle CSV data: sample_satellite_data.csv
+2026-12-29 17:48:52,435 - physics - INFO - Loading satellite data from Kaggle CSV: sample_satellite_data.csv
+2026-12-29 17:48:52,435 - kaggle_data - INFO - Loading Kaggle dataset from sample_satellite_data.csv
+2026-12-29 17:48:52,435 - kaggle_data - INFO - Absolute path: sample_satellite_data.csv
+2026-12-29 17:48:52,435 - kaggle_data - INFO - Path exists: True
+2026-12-29 17:48:52,435 - kaggle_data - INFO - Is file: True
+2026-12-29 17:48:52,435 - kaggle_data - INFO - Directory exists: False
+2026-12-29 17:48:52,437 - kaggle_data - INFO - Loaded 10 rows with columns: ['satellite_id', 'semi_major_axis', 'eccentricity', 'inclination', 'raan', 'arg_perigee', 'true_anomaly', 'x', 'y', 'z', 'collision_risk']
+2026-12-29 17:48:52,437 - kaggle_data - INFO - Detected format: mixed
+2026-12-29 17:48:52,437 - kaggle_data - INFO - Processing mixed format data
+2026-12-29 17:48:52,438 - kaggle_data - INFO - Processing orbital elements data
+2026-12-29 17:48:52,440 - kaggle_data - INFO - Converting i from degrees to radians
+2026-12-29 17:48:52,440 - kaggle_data - INFO - Converting raan from degrees to radians
+2026-12-29 17:48:52,441 - kaggle_data - INFO - Converting arg_perigee from degrees to radians
+2026-12-29 17:48:52,441 - kaggle_data - INFO - Converting nu from degrees to radians
+2026-12-29 17:48:52,441 - kaggle_data - INFO - Processing Cartesian coordinates data
+2026-12-29 17:48:52,442 - kaggle_data - INFO - Extracted debris/collision info: ['collision_risk']
+2026-12-29 17:48:52,443 - physics - INFO - Detected 0.0 collision risk points out of 1
+2026-12-29 17:48:52,443 - physics - INFO - Loaded 4 satellites from Kaggle CSV with 0 collision risks
+2026-12-29 17:48:52,457 - physics - INFO - Detected 41.0 collision risk points out of 1000
+2026-12-29 17:48:52,457 - physics - INFO - Generated 4 satellite orbits with 1000 points each
+2026-12-29 17:48:52,457 - __main__ - INFO - Data format detected: mixed
+2026-12-29 17:48:52,457 - physics - INFO - Generating 100 debris objects
+2026-12-29 17:48:52,458 - __main__ - INFO - Loaded 4 satellites with 1,000 data points
+2026-12-29 17:48:52,458 - __main__ - INFO - Detected 41 collision risk points
+2026-12-29 17:48:52,458 - __main__ - INFO - Model accuracy target: Train on balanced data with SMOTE oversampling
+2026-12-29 17:48:52,458 - __main__ - INFO - Preparing data for ML models
+2026-12-29 17:48:52,464 - __main__ - INFO - Training set: 800 samples, Test set: 200 samples
+2026-12-29 17:48:52,464 - quantum_model - INFO - Training quantum classifier for 5 epochs with SMOTE oversampling
+2026-12-29 17:48:52,467 - quantum_model - INFO - SMOTE applied: 800 -> 1534 samples
+2026-12-29 17:48:52,467 - quantum_model - INFO - Original class distribution: [767  33]
+2026-12-29 17:48:52,467 - quantum_model - INFO - Resampled class distribution: [767 767]
+2026-12-29 17:49:19,089 - quantum_model - INFO - Epoch 0: Loss = 0.2636
+2026-12-29 17:50:45,585 - quantum_model - INFO - Quantum classifier training completed
+2026-12-29 17:50:45,585 - quantum_model - INFO - Evaluating quantum classifier on test set with threshold tuning
+2026-12-29 17:50:46,141 - quantum_model - INFO - Optimal threshold found: 0.510 (Youden's J = 0.495)
+2026-12-29 17:50:46,146 - quantum_model - INFO - Final evaluation - Accuracy: 0.7450, Threshold: 0.510
+2026-12-29 17:50:46,146 - __main__ - INFO - Creating quick visualizations
+2026-12-29 17:50:46,146 - visualization - INFO - Creating 3D orbit visualization
+2026-12-29 17:50:47,191 - visualization - INFO - 3D orbit plot saved to outputs/quick_visualizations_20261229_175046/3d_orbit_visualization.png
+2026-12-29 17:50:47,604 - visualization - INFO - Creating collision risk density heatmap
+2026-12-29 17:50:48,205 - visualization - INFO - Collision risk heatmap saved to outputs/quick_visualizations_20261229_175046/collision_risk_heatmap.png
+2026-12-29 17:50:48,206 - visualization - INFO - Creating confusion matrix plot
+2026-12-29 17:50:48,400 - visualization - INFO - Confusion matrix saved to outputs/quick_visualizations_20261229_175046/confusion_matrix.png
+
+QUICK VISUALIZATIONS CREATED:
+   - 3D orbit visualization: outputs/quick_visualizations_20261229_175046/3d_orbit_visualization.png
+   - 2D orbit projection: outputs/quick_visualizations_20261229_175046/2d_orbit_projection.png
+   - Collision risk heatmap: outputs/quick_visualizations_20261229_175046/collision_risk_heatmap.png
+   - Confusion matrix: outputs/quick_visualizations_20261229_175046/confusion_matrix.png
+   - All saved to: outputs/quick_visualizations_20261229_175046
+2026-12-29 17:50:48,400 - __main__ - INFO - Quick visualizations saved to outputs/quick_visualizations_20261229_175046
+2026-12-29 17:50:48,400 - visualization - INFO - Creating final comprehensive visualization
+visualization.py:589: UserWarning: This figure includes Axes that are not compatible with tight_layout, so results might be incorrect.
+  plt.tight_layout()
+2026-12-29 17:50:49,516 - visualization - INFO - Final comprehensive visualization saved to outputs/output_visualization.png
+2026-12-29 17:50:49,516 - __main__ - INFO - Visualization saved: outputs/output_visualization.png
+
+MODEL EVALUATION RESULTS:
+SMOTE oversampling applied to balance classes
+Optimal threshold (Youden's J): 0.510
+ACCURACY: 74.5%
+PRECISION (RISK): 0.1
+RECALL (RISK): 0.8
+F1-SCORE (RISK): 0.2
+CONFUSION MATRIX:
+[[143  49]
+ [  2   6]]
+
+CLASSIFICATION REPORT:
+                precision    recall  f1-score   support
+
+    Safe Orbit       0.99      0.74      0.85       192
+Collision Risk       0.11      0.75      0.19         8
+
+      accuracy                           0.74       200
+     macro avg       0.55      0.75      0.52       200
+  weighted avg       0.95      0.74      0.82       200
+
+
+QUICK TEST RESULTS:
+   • Training completed in 5 epochs
+   • Total satellites: 4
+   • Total debris: 100
+   • Collision risk points: 41
+2026-12-29 17:50:49,520 - __main__ - INFO - Quick pipeline completed successfully
