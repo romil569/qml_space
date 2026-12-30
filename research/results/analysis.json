@@ -1,0 +1,235 @@
+{
+ "trainability": {
+  "circuit": [
+   {
+    "readout": "one qubit",
+    "layers": 3,
+    "qubits": 2,
+    "variance": 0.1331281943106988
+   },
+   {
+    "readout": "one qubit",
+    "layers": 3,
+    "qubits": 4,
+    "variance": 0.02461665239399374
+   },
+   {
+    "readout": "one qubit",
+    "layers": 3,
+    "qubits": 6,
+    "variance": 0.005642207430350957
+   },
+   {
+    "readout": "one qubit",
+    "layers": 3,
+    "qubits": 8,
+    "variance": 0.0011920248094418847
+   },
+   {
+    "readout": "one qubit",
+    "layers": 3,
+    "qubits": 10,
+    "variance": 0.000305173298260638
+   },
+   {
+    "readout": "one qubit",
+    "layers": 3,
+    "qubits": 12,
+    "variance": 8.116645564355799e-05
+   },
+   {
+    "readout": "one qubit",
+    "layers": 10,
+    "qubits": 2,
+    "variance": 0.10599566063209778
+   },
+   {
+    "readout": "one qubit",
+    "layers": 10,
+    "qubits": 4,
+    "variance": 0.024611537026153346
+   },
+   {
+    "readout": "one qubit",
+    "layers": 10,
+    "qubits": 6,
+    "variance": 0.005787461180601405
+   },
+   {
+    "readout": "one qubit",
+    "layers": 10,
+    "qubits": 8,
+    "variance": 0.0016455370665348556
+   },
+   {
+    "readout": "one qubit",
+    "layers": 10,
+    "qubits": 10,
+    "variance": 0.0004397897303207263
+   },
+   {
+    "readout": "one qubit",
+    "layers": 10,
+    "qubits": 12,
+    "variance": 0.00010180847353191801
+   },
+   {
+    "readout": "all qubits",
+    "layers": 3,
+    "qubits": 2,
+    "variance": 0.12294600947044662
+   },
+   {
+    "readout": "all qubits",
+    "layers": 3,
+    "qubits": 4,
+    "variance": 0.034886810541248765
+   },
+   {
+    "readout": "all qubits",
+    "layers": 3,
+    "qubits": 6,
+    "variance": 0.007350261954666314
+   },
+   {
+    "readout": "all qubits",
+    "layers": 3,
+    "qubits": 8,
+    "variance": 0.0024999670994107605
+   },
+   {
+    "readout": "all qubits",
+    "layers": 3,
+    "qubits": 10,
+    "variance": 0.0004954619237640651
+   },
+   {
+    "readout": "all qubits",
+    "layers": 3,
+    "qubits": 12,
+    "variance": 0.00027843809098711486
+   },
+   {
+    "readout": "all qubits",
+    "layers": 10,
+    "qubits": 2,
+    "variance": 0.12238318888284516
+   },
+   {
+    "readout": "all qubits",
+    "layers": 10,
+    "qubits": 4,
+    "variance": 0.027433221235121544
+   },
+   {
+    "readout": "all qubits",
+    "layers": 10,
+    "qubits": 6,
+    "variance": 0.006120876878081578
+   },
+   {
+    "readout": "all qubits",
+    "layers": 10,
+    "qubits": 8,
+    "variance": 0.0018166459884764617
+   },
+   {
+    "readout": "all qubits",
+    "layers": 10,
+    "qubits": 10,
+    "variance": 0.0003271874367972273
+   },
+   {
+    "readout": "all qubits",
+    "layers": 10,
+    "qubits": 12,
+    "variance": 9.608639471902044e-05
+   }
+  ],
+  "memory": [
+   {
+    "warnings": 1,
+    "variance": 0.017616463587615046
+   },
+   {
+    "warnings": 2,
+    "variance": 0.033145986730589674
+   },
+   {
+    "warnings": 5,
+    "variance": 0.13529326264847039
+   },
+   {
+    "warnings": 10,
+    "variance": 0.2857601317112227
+   }
+  ]
+ },
+ "entangling": {
+  "V1": {
+   "recall": [
+    0.6621212121212122,
+    0.052994215715453236
+   ],
+   "precision": [
+    0.16230645099501237,
+    0.00437881647394502
+   ],
+   "f2": [
+    0.409057768789794,
+    0.016344186585918498
+   ],
+   "pr_auc": [
+    0.2550874684715533,
+    0.013308185952357292
+   ],
+   "tp": [
+    43.7,
+    3.4976182372199136
+   ],
+   "fp": [
+    225.8,
+    20.94861438005971
+   ],
+   "fn": [
+    22.3,
+    3.497618237219913
+   ]
+  },
+  "V1 without CNOTs": {
+   "recall": [
+    0.6515151515151516,
+    0.061855801585433794
+   ],
+   "precision": [
+    0.15492338866972766,
+    0.011062918065888435
+   ],
+   "f2": [
+    0.3956787141360002,
+    0.022557849178342096
+   ],
+   "pr_auc": [
+    0.220970342310682,
+    0.010705208236383535
+   ],
+   "tp": [
+    43.0,
+    4.08248290463863
+   ],
+   "fp": [
+    235.9,
+    31.613815545317106
+   ],
+   "fn": [
+    23.0,
+    4.08248290463863
+   ]
+  },
+  "gain_from_cnots": [
+   0.013379054653793798,
+   -0.0221,
+   0.0493
+  ]
+ }
+}
