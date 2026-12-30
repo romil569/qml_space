@@ -24,3 +24,11 @@
 **Known limits, stated in advance.** All seeds reuse the same 66 risky events, and seeds 30 to 39 were already used once to compare V0, V1 and the baselines. Baselines keep their round-2 settings: XGBoost had 36 tuning trials, more than any circuit here gets.
 
 **App.** No file outside `research/` changes on this branch.
+
+## Fixed details, also written before any run
+
+- V1 against V0 on these folds is already known from the failure loop: F2 gain 0.026, interval 0.0003 to 0.0517. It passes the keep rule, only just.
+- A classical twin swaps every quantum part for a classical one with about the same number of trainable values, never fewer than 95%: the circuit by a one-hidden-layer network, the memory register by a GRU, the re-uploads by a wider network input, the second readout by a second output.
+- Tuning grids, 4 settings each. V2: 5 or 10 warnings, module learning rate .02 or .05. V3: 24 or 40 features, module learning rate .02 or .05. V4: starting variance small or medium, module learning rate .02 or .05. Twins: the same structural choice, learning rate .005 or .02. V0 and V1 twins: learning rate .005 or .02, weight decay 0 or .001.
+- If a module is dropped, the full stack V1+V2+V3+V4 is still reported as a secondary result, so a module that only works together with a later one is not hidden.
+- The other designs (projected quantum kernel, mixture of small circuits, quantum features in XGBoost, tensor network) are comparisons on seeds 20 to 22 only. They cannot replace the main line.
