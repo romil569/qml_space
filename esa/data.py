@@ -18,7 +18,7 @@ def read_csv(name):
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found. Download the dataset zip from "
-            f"https://zenodo.org/records/4463683 and extract the CSV files into {DATA_DIR}")
+            f"https://zenodo.org/records/4463683 and extract the CSV files (train_data.csv is inside train_data.zip) into {DATA_DIR}")
     return pd.read_csv(path)
 
 

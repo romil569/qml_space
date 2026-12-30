@@ -82,7 +82,9 @@ verdict is RED and the study is frozen.
 | [results/ROUND2.md](results/ROUND2.md), [LOOP.md](results/LOOP.md) | Why alerts missed events, and the improvement rounds |
 | [research/README.md](research/README.md), [final table](research/results/final_table.md) | The quantum architecture study |
 | [research/last_round/results/RESULTS.md](research/last_round/results/RESULTS.md) | The last round |
-| [results/phase1](results/phase1) | What was wrong with the original demo |
+| [docs/reports/phase1_baseline_report.md](docs/reports/phase1_baseline_report.md), [raw output](results/phase1) | What was wrong with the original demo |
+| [docs/reports/phase2_before_and_after.md](docs/reports/phase2_before_and_after.md) | The first new quantum model, before and after |
+| [docs/reports/final_results_hinglish.md](docs/reports/final_results_hinglish.md) | Final summary in Hinglish, with 10 examiner questions |
 
 ![F2 score of every model](research/results/chart1_f2.png)
 
@@ -92,7 +94,9 @@ The app does not need this. The raw ESA data is not in the repository because of
 
 1. Install the full requirements: `pip install -r requirements.txt` (Python 3.13).
 2. Download `Collision Avoidance Challenge - Dataset.zip` from [Zenodo record 4463683](https://zenodo.org/records/4463683).
-3. Extract its CSV files into `data/esa/`.
+3. Put these three CSV files directly in `data/esa/`. They are inside the zip's `kelvins_competition_data` folder:
+   - `test_data.csv` and `test_data_private.csv`
+   - `train_data.csv`, which is packed in a second zip, `train_data.zip`. Unzip that one too.
 
 ```bash
 python -m esa.sweep_quantum               # quantum variants, one change at a time
@@ -126,7 +130,7 @@ The tests do not need the ESA data.
 | `research/` | The frozen quantum architecture study. The app does not use it |
 | `results/` | Reports and raw logs of every run |
 | `tests/` | Backend, circuit, model and pipeline tests |
-| `docs/` | Screenshots, comparisons and the demo video |
+| `docs/` | Reports, screenshots, comparisons, the demo video, [early screenshots](docs/early_screenshots) and the [photo reference board](docs/reference_board) |
 | `main.py` and the other files at the top, `outputs/` | The original demo and its plots |
 
 ## Credits
@@ -168,7 +172,7 @@ resized, faded the edges, darkened the background, moved many stars into separat
 Terms: [ESA/Hubble, CC BY 4.0](https://esahubble.org/copyright/), [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/), [STScI content use policy](https://www.stsci.edu/copyright).
 
 <details>
-<summary>Reference photos, used to compare colours and light. Some appear in docs/comparisons</summary>
+<summary>Reference photos, used to compare colours and light. Some appear in docs/comparisons and all are in docs/reference_board</summary>
 
 - [Earthset, Artemis II](https://www.nasa.gov/image-detail/art002e009288/): NASA
 - [Shadows at the Edge of Lunar Day](https://www.nasa.gov/image-detail/amf-art002e009281/): NASA
