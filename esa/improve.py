@@ -13,6 +13,7 @@ import pandas as pd
 import torch
 from joblib import Parallel, delayed
 from scipy.special import expit, logit
+from scipy.stats import rankdata
 from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import average_precision_score
@@ -127,9 +128,11 @@ def fit_net(cfg, Xf, yf, df, bf, Xv, yv, bv, seed):
     ab = torch.nn.Parameter(torch.tensor([1.0, 0.0], dtype=torch.float64))
     opt = torch.optim.Adam(list(net.parameters()) + ([ab] if start else []), lr=lr, weight_decay=decay)
     head = lambda x, b: net(x) + (ab[0] * b + ab[1] if start else 0) + (0 if cfg["target"] == "class" else 0)
+    hard = neg[np.asarray(bf)[neg] >= -1]  # safe events that looked risky
+    n_hard = int(64 * cfg.get("hard", 0))
     best, keep, bad = -1, None, 0
     for step in range(300):
-        i = np.r_[rng.choice(pos, 64), rng.choice(neg, 64)]
+        i = np.r_[rng.choice(pos, 64), rng.choice(neg, 64 - n_hard), rng.choice(hard, n_hard)]
         loss = loss_of(cfg, head(Xf[i], bf_[i]), yt[i], dt[i])
         opt.zero_grad(); loss.backward(); opt.step()
         if step % 10 == 9:
@@ -184,10 +187,29 @@ def fit_classic(cfg, Xf, yf, df, bf, Xv, yv, bv, seed):
 DEFAULT = dict(target="class", feats="base", loss="plain", start=False, k=8)
 
 
+def near_features(prep, X, y, near, k):
+    Z, q = prep._std(prep._base(X)), y[near] == 1
+    n1, R = q.sum(), rankdata(Z[near], axis=0)
+    auc = (R[q].sum(0) - n1 * (n1 + 1) / 2) / (n1 * (~q).sum())
+    C, chosen = np.abs(np.nan_to_num(np.corrcoef(Z[near].T))), []
+    for j in np.argsort(-np.abs(auc - .5)):
+        if all(C[j, i] < .9 for i in chosen): chosen.append(j)
+        if len(chosen) == k: break
+    return np.array(chosen)
+
+
 def fit_member(cfg, D, fit, val, seed):
     y, lat = (D["r"] >= HIGH_RISK).astype(int), np.maximum(D["latest"], FLOOR)
     X, change, b = D[cfg["feats"]], np.maximum(D["r"], FLOOR) - lat, lat - HIGH_RISK
+    if cfg.get("share"):  # learning curve: train on part of the events
+        rng = np.random.default_rng(seed)
+        fit = np.concatenate([rng.permutation(g)[:round(len(g) * cfg["share"])] for g in (fit[y[fit] == 1], fit[y[fit] == 0])])
     prep = Prep(cfg["k"]).fit(X[fit], y[fit])
+    if cfg.get("select") == "near":  # rank features only among events close to or above the alert line
+        prep.idx = near_features(prep, X[fit], y[fit], lat[fit] >= HIGH_RISK - 1, cfg["k"])
+    if cfg.get("zoom"):  # spread the inputs over events near the line, where the decision is made
+        B = prep._base(X[fit])[lat[fit] >= HIGH_RISK - 1]
+        prep.mu, prep.sd = B.mean(0), B.std(0) + 1e-12
     f = (fit_net if cfg["model"] in NET else fit_classic)(cfg, prep.transform(X[fit]), y[fit], change[fit], b[fit], prep.transform(X[val]), y[val], b[val], seed)
     return prep, f
 

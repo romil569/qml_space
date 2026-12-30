@@ -110,6 +110,9 @@ python -m esa.unused_test --open          # refuses to run twice: the unused eve
 python -m esa.export_round2 && python -m esa.report2
 ```
 
+A third round learned from failures in a loop and stopped after three changes without a real gain. See
+`results/LOOP.md`. The model is unchanged.
+
 Circuits are simulated exactly, not run on quantum hardware.
 
 Data credit: European Space Agency, Collision Avoidance Challenge dataset, licensed under
