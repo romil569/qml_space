@@ -88,7 +88,7 @@ verdict is RED and the study is frozen.
 
 ## Rerun the experiments
 
-The app does not need this. The raw ESA data is not in the repository because of its size (about 270 MB).
+The app does not need this. The raw ESA data is not in the repository because of its size (a 221 MB download).
 
 1. Install the full requirements: `pip install -r requirements.txt` (Python 3.13).
 2. Download `Collision Avoidance Challenge - Dataset.zip` from [Zenodo record 4463683](https://zenodo.org/records/4463683).
