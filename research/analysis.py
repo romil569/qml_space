@@ -36,8 +36,21 @@ class Sized(torch.nn.Module):
     def groups(self): return [dict(params=self.parameters(), lr=.05)]
 
 
+class Fast8(Model):
+    """The same model at 8 qubits on the fast simulator; checked against Sized in main."""
+
+    def __init__(self, cfg):
+        super().__init__(dict(kind="quantum", residual=True)); self.cfg = dict(self.cfg, **cfg, kind="quantum"); self.core.L = cfg["layers"]
+        self.core.w = torch.nn.Parameter(2 * np.pi * torch.rand(cfg["layers"], 8, 3, **F64))
+
+
+def check_fast():
+    a, b, x = Sized(dict(qubits=8, layers=5)), Fast8(dict(qubits=8, layers=5)), dict(x=torch.randn(6, 8, **F64), b=torch.randn(6, **F64))
+    b.core.w.data = a.w.data.clone(); assert torch.allclose(a(x)[0], b(x)[0]), "fast and general simulators disagree"
+
+
 def sized_member(cfg, D, fit, val, seed):
-    net, view = fit_member({**cfg, "upload": cfg["qubits"]}, D, fit, val, seed, Sized)
+    net, view = fit_member({**cfg, "upload": cfg["qubits"]}, D, fit, val, seed, Fast8 if cfg["qubits"] == 8 else Sized)
     return net, view
 
 
@@ -64,7 +77,7 @@ def trainability(D, draws=100):
 
 
 def sizes(D):
-    rows = []
+    check_fast(); rows = []
     for n, L in ((2, 3), (4, 3), (6, 3), (8, 3), (10, 3), (8, 1), (8, 2), (8, 5), (8, 8)):
         c = dict(kind="sized", qubits=n, layers=L); t, _ = alerts(run(c, D, TUNE, member=sized_member), D)
         rows.append(dict(qubits=n, layers=L, values=3 * n * L + 2, cnots=n * L, **summary(t))); print(n, L, rows[-1]["f2"], rows[-1]["pr_auc"], flush=True)
