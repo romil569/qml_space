@@ -40,7 +40,7 @@ class Fast8(Model):
     """The same model at 8 qubits on the fast simulator; checked against Sized in main."""
 
     def __init__(self, cfg):
-        super().__init__(dict(kind="quantum", residual=True)); self.cfg = dict(self.cfg, **cfg, kind="quantum"); self.core.L = cfg["layers"]
+        super().__init__(dict(kind="quantum", residual=True)); self.cfg = {**self.cfg, **cfg, "kind": "quantum"}; self.core.L = cfg["layers"]
         self.core.w = torch.nn.Parameter(2 * np.pi * torch.rand(cfg["layers"], 8, 3, **F64))
 
 
