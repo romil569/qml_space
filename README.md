@@ -81,6 +81,7 @@ verdict is RED and the study is frozen.
 | [results/RESULTS.md](results/RESULTS.md) | First fair comparison, before and after, one test-set opening |
 | [results/ROUND2.md](results/ROUND2.md), [LOOP.md](results/LOOP.md) | Why alerts missed events, and the improvement rounds |
 | [research/README.md](research/README.md), [final table](research/results/final_table.md) | The quantum architecture study |
+| [research/weights/README.md](research/weights/README.md) | Trained weights of 52 research designs |
 | [research/last_round/results/RESULTS.md](research/last_round/results/RESULTS.md) | The last round |
 | [docs/reports/phase1_baseline_report.md](docs/reports/phase1_baseline_report.md), [raw output](results/phase1) | What was wrong with the original demo |
 | [docs/reports/phase2_before_and_after.md](docs/reports/phase2_before_and_after.md) | The first new quantum model, before and after |

@@ -1,0 +1,1084 @@
+{
+ "axes": [
+  "seed",
+  "fold (0-4)",
+  "member (0-3)",
+  "parameter shape"
+ ],
+ "files": [
+  {
+   "file": "twin_lr0.005_decay0.001_memory10_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001,
+    "memory": 10
+   },
+   "cache_key": "09cfbeb2c764",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 130,
+   "bytes": 62353
+  },
+  {
+   "file": "V4_twin.npz",
+   "design": "V4 twin",
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "sure": -4
+   },
+   "cache_key": "0e3e18bc82a5",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 82,
+   "bytes": 165255
+  },
+  {
+   "file": "sized_qubits10_layers3.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 10,
+    "layers": 3
+   },
+   "cache_key": "0fd53af998d7",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 92,
+   "bytes": 42933
+  },
+  {
+   "file": "sized_qubits8_layers8.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 8,
+    "layers": 8
+   },
+   "cache_key": "19f319faf609",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 450,
+   "bytes": 90438
+  },
+  {
+   "file": "twin_lr0.005_decay0.0.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "lr": 0.005,
+    "decay": 0.0
+   },
+   "cache_key": "21351d2a5247",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 71,
+   "bytes": 33819
+  },
+  {
+   "file": "sized_qubits4_layers3.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 4,
+    "layers": 3
+   },
+   "cache_key": "26af131d4101",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 38,
+   "bytes": 18114
+  },
+  {
+   "file": "V3_twin.npz",
+   "design": "V3 twin",
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001,
+    "upload": 40
+   },
+   "cache_key": "28f9551186a1",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 171,
+   "bytes": 341888
+  },
+  {
+   "file": "quantum_memory5_lr0.05_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "memory": 5,
+    "lr": 0.05
+   },
+   "cache_key": "2bea0c4d61fd",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 370,
+   "bytes": 55136
+  },
+  {
+   "file": "sized_qubits8_layers3.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 8,
+    "layers": 3
+   },
+   "cache_key": "36f8e0d3a72b",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 330,
+   "bytes": 35365
+  },
+  {
+   "file": "quantum_sure-1_lr0.02_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "sure": -1,
+    "lr": 0.02
+   },
+   "cache_key": "3d52c910e667",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 332,
+   "bytes": 36519
+  },
+  {
+   "file": "sized_qubits8_layers1.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 8,
+    "layers": 1
+   },
+   "cache_key": "41004cb09b3c",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 282,
+   "bytes": 13271
+  },
+  {
+   "file": "V1_twin.npz",
+   "design": "V1 twin",
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001
+   },
+   "cache_key": "41431f9aa6ee",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 73,
+   "bytes": 146829
+  },
+  {
+   "file": "twin_lr0.005_decay0.001_upload24_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001,
+    "upload": 24
+   },
+   "cache_key": "41e97d49a282",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 133,
+   "bytes": 62543
+  },
+  {
+   "file": "quantum_upload24_lr0.05_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "upload": 24,
+    "lr": 0.05
+   },
+   "cache_key": "44e6b9148afb",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 378,
+   "bytes": 57938
+  },
+  {
+   "file": "quantum_upload40_lr0.05_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "upload": 40,
+    "lr": 0.05
+   },
+   "cache_key": "4a53d532af37",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 410,
+   "bytes": 72749
+  },
+  {
+   "file": "quantum_memory10_lr0.05_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "memory": 10,
+    "lr": 0.05
+   },
+   "cache_key": "53c126d1dd96",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 370,
+   "bytes": 55139
+  },
+  {
+   "file": "mixture_lr0.05.npz",
+   "design": null,
+   "config": {
+    "kind": "mixture",
+    "lr": 0.05
+   },
+   "cache_key": "5daabfffe035",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 140,
+   "bytes": 65494
+  },
+  {
+   "file": "tensor_bond2_lr0.02.npz",
+   "design": null,
+   "config": {
+    "kind": "tensor",
+    "bond": 2,
+    "lr": 0.02
+   },
+   "cache_key": "6579a9e974f7",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 68,
+   "bytes": 32091
+  },
+  {
+   "file": "twin_lr0.02_decay0.0_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.0
+   },
+   "cache_key": "695f41405729",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 73,
+   "bytes": 35004
+  },
+  {
+   "file": "V4.npz",
+   "design": "V4",
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "sure": -4,
+    "lr": 0.05
+   },
+   "cache_key": "6d8fdac0f49a",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 332,
+   "bytes": 154223
+  },
+  {
+   "file": "twin_lr0.02_decay0.001_upload40_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "upload": 40
+   },
+   "cache_key": "6e14409d98a7",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 171,
+   "bytes": 80060
+  },
+  {
+   "file": "sized_qubits8_layers2.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 8,
+    "layers": 2
+   },
+   "cache_key": "769535efea27",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 306,
+   "bytes": 24319
+  },
+  {
+   "file": "quantum_memory10_lr0.02_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "memory": 10,
+    "lr": 0.02
+   },
+   "cache_key": "7cdffc91c91e",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 370,
+   "bytes": 55104
+  },
+  {
+   "file": "tensor_bond2_lr0.005.npz",
+   "design": null,
+   "config": {
+    "kind": "tensor",
+    "bond": 2,
+    "lr": 0.005
+   },
+   "cache_key": "7e7e7a52f805",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 68,
+   "bytes": 32072
+  },
+  {
+   "file": "tensor_bond4_lr0.02.npz",
+   "design": null,
+   "config": {
+    "kind": "tensor",
+    "bond": 4,
+    "lr": 0.02
+   },
+   "cache_key": "8116a173f790",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 262,
+   "bytes": 121345
+  },
+  {
+   "file": "tensor_bond4_lr0.005.npz",
+   "design": null,
+   "config": {
+    "kind": "tensor",
+    "bond": 4,
+    "lr": 0.005
+   },
+   "cache_key": "81eb25c56b9f",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 262,
+   "bytes": 121319
+  },
+  {
+   "file": "twin_lr0.005_decay0.001_memory5_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001,
+    "memory": 5
+   },
+   "cache_key": "882e892b4a72",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 130,
+   "bytes": 62363
+  },
+  {
+   "file": "quantum_sure-1_lr0.05_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "sure": -1,
+    "lr": 0.05
+   },
+   "cache_key": "8a584a707aab",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 332,
+   "bytes": 36506
+  },
+  {
+   "file": "twin_lr0.005_decay0.001_sure-1_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001,
+    "sure": -1
+   },
+   "cache_key": "8c8bc0539d71",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 82,
+   "bytes": 39610
+  },
+  {
+   "file": "sized_qubits8_layers5.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 8,
+    "layers": 5
+   },
+   "cache_key": "8e99f29008d0",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 378,
+   "bytes": 57388
+  },
+  {
+   "file": "V2_twin.npz",
+   "design": "V2 twin",
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "memory": 10
+   },
+   "cache_key": "8f3bc710c98e",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 130,
+   "bytes": 261448
+  },
+  {
+   "file": "quantum_upload40_lr0.02_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "upload": 40,
+    "lr": 0.02
+   },
+   "cache_key": "9142643abd4a",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 410,
+   "bytes": 72750
+  },
+  {
+   "file": "mixture_lr0.02.npz",
+   "design": null,
+   "config": {
+    "kind": "mixture",
+    "lr": 0.02
+   },
+   "cache_key": "9679f938c7f8",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 140,
+   "bytes": 65451
+  },
+  {
+   "file": "twin_lr0.005_decay0.001_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001
+   },
+   "cache_key": "a1c920dcd7cb",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 73,
+   "bytes": 34952
+  },
+  {
+   "file": "twin_lr0.02_decay0.001_sure-1_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "sure": -1
+   },
+   "cache_key": "a57cf009d7d7",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 82,
+   "bytes": 39599
+  },
+  {
+   "file": "twin_lr0.02_decay0.001_upload24_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "upload": 24
+   },
+   "cache_key": "a7eef52c5f54",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 133,
+   "bytes": 62590
+  },
+  {
+   "file": "V1.npz",
+   "design": "V1",
+   "config": {
+    "kind": "quantum",
+    "residual": true
+   },
+   "cache_key": "acc8643970b6",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 330,
+   "bytes": 149941
+  },
+  {
+   "file": "V3.npz",
+   "design": "V3",
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "upload": 24,
+    "lr": 0.02
+   },
+   "cache_key": "ae2664f775b7",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 378,
+   "bytes": 246322
+  },
+  {
+   "file": "twin_lr0.02_decay0.001_memory5_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "memory": 5
+   },
+   "cache_key": "b17c6e934ef7",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 130,
+   "bytes": 62395
+  },
+  {
+   "file": "twin_lr0.005_decay0.001_sure-4_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.001,
+    "sure": -4
+   },
+   "cache_key": "b43a4ea1467e",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 82,
+   "bytes": 39672
+  },
+  {
+   "file": "V2.npz",
+   "design": "V2",
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "memory": 5,
+    "lr": 0.02
+   },
+   "cache_key": "b937b3bdf77b",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 370,
+   "bytes": 230766
+  },
+  {
+   "file": "Full_stack_V1+V2+V3+V4.npz",
+   "design": "Full stack V1+V2+V3+V4",
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "memory": 5,
+    "lr": 0.05,
+    "upload": 24,
+    "sure": -4
+   },
+   "cache_key": "bc2502883381",
+   "seeds": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 420,
+   "bytes": 255556
+  },
+  {
+   "file": "twin_lr0.02_decay0.001.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "lr": 0.02,
+    "decay": 0.001
+   },
+   "cache_key": "ca1b5faba05c",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 71,
+   "bytes": 33819
+  },
+  {
+   "file": "V0_twin.npz",
+   "design": "V0 twin",
+   "config": {
+    "kind": "twin",
+    "lr": 0.02,
+    "decay": 0.0
+   },
+   "cache_key": "cc953a434cc6",
+   "seeds": [
+    20,
+    21,
+    22,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 71,
+   "bytes": 142560
+  },
+  {
+   "file": "twin_lr0.005_decay0.001.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "lr": 0.005,
+    "decay": 0.001
+   },
+   "cache_key": "cf1dbbaa7c59",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 71,
+   "bytes": 33812
+  },
+  {
+   "file": "quantum_residual_no_entangle.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "entangle": false
+   },
+   "cache_key": "d271e00960b8",
+   "seeds": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 330,
+   "bytes": 115425
+  },
+  {
+   "file": "twin_lr0.005_decay0.0_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.005,
+    "decay": 0.0
+   },
+   "cache_key": "d51f3e42f7dd",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 73,
+   "bytes": 34943
+  },
+  {
+   "file": "Full_stack_twin.npz",
+   "design": "Full stack twin",
+   "config": {
+    "kind": "twin",
+    "residual": true,
+    "lr": 0.02,
+    "decay": 0.001,
+    "memory": 5,
+    "upload": 24,
+    "sure": -4
+   },
+   "cache_key": "ddf4dbe65c69",
+   "seeds": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 197,
+   "bytes": 304942
+  },
+  {
+   "file": "V0.npz",
+   "design": "V0",
+   "config": {
+    "kind": "quantum"
+   },
+   "cache_key": "e25bd6ec5f62",
+   "seeds": [
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+   ],
+   "values_per_model": 328,
+   "bytes": 112337
+  },
+  {
+   "file": "sized_qubits2_layers3.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 2,
+    "layers": 3
+   },
+   "cache_key": "f661af451af2",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 20,
+   "bytes": 9850
+  },
+  {
+   "file": "sized_qubits6_layers3.npz",
+   "design": null,
+   "config": {
+    "kind": "sized",
+    "qubits": 6,
+    "layers": 3
+   },
+   "cache_key": "f76a779d8582",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 56,
+   "bytes": 26352
+  },
+  {
+   "file": "quantum_sure-4_lr0.02_residual.npz",
+   "design": null,
+   "config": {
+    "kind": "quantum",
+    "residual": true,
+    "sure": -4,
+    "lr": 0.02
+   },
+   "cache_key": "fa5705fb2a7a",
+   "seeds": [
+    20,
+    21,
+    22
+   ],
+   "values_per_model": 332,
+   "bytes": 36548
+  }
+ ],
+ "no_weights": [
+  {
+   "kind": "projected kernel",
+   "width": 1.0,
+   "gamma": 0.04
+  },
+  {
+   "kind": "projected kernel",
+   "width": 0.5,
+   "gamma": 0.04
+  },
+  {
+   "kind": "xgb plus",
+   "width": 0.5
+  },
+  {
+   "kind": "xgb plus",
+   "width": 1.0
+  },
+  {
+   "kind": "projected kernel",
+   "width": 0.5,
+   "gamma": 0.005
+  },
+  {
+   "kind": "projected kernel",
+   "width": 1.0,
+   "gamma": 0.005
+  }
+ ]
+}
